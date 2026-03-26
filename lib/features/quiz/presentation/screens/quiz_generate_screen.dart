@@ -7,7 +7,8 @@ import 'package:quiz_master/core/config/strings.dart';
 import 'package:quiz_master/core/di/injection.dart';
 import 'package:quiz_master/core/ui/widgets/custom_app_bar.dart';
 import 'package:quiz_master/core/utils/dialog_utils.dart';
-import 'package:quiz_master/features/auth/domain/repositories/auth_repository.dart';
+import 'package:quiz_master/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:quiz_master/features/auth/presentation/bloc/auth_state.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/ai_quiz_bloc.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/ai_quiz_event.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/ai_quiz_state.dart';
@@ -56,21 +57,19 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
     return BlocProvider<AiQuizBloc>(
       create: (_) => getIt<AiQuizBloc>(),
       child: BlocConsumer<AiQuizBloc, AiQuizState>(
-        listenWhen: (prev, cur) =>
-            prev.quiz != cur.quiz || prev.error != cur.error,
+        listenWhen: (prev, cur) => prev != cur,
         listener: (context, state) {
-          if (state.quiz != null) {
+          if (state is AiQuizGenerationSuccess) {
             context.push('/editor', extra: state.quiz);
             return;
           }
 
-          if (state.error != null) {
-            final msg = _mapAiErrorToMessage(state.error!);
-            showSnackBar(
+          if (state is AiQuizGenerationFailure) {
+            showErrorSnackBar(
               context: context,
-              message: msg,
-              backgroundColor: colorScheme.error,
-              textColor: colorScheme.onError,
+              error: state.error,
+              fallbackMessage:
+                  'The quiz could not be generated right now. Please try again.',
             );
           }
         },
@@ -152,7 +151,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                               child: InkWell(
                                 onTap: aiState.isLoading
                                     ? null
-                                    : () => _generateQuiz(context, colorScheme),
+                                    : () => _generateQuiz(context),
                                 borderRadius: BorderRadius.circular(30),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
@@ -200,26 +199,6 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
       ),
     );
   }
-
-  String _mapAiErrorToMessage(Object error) {
-    final s = error.toString();
-
-    if (s.contains('File too large')) return s;
-    if (s.contains('bytes were null')) {
-      return 'Could not read the file. Please re-pick it (or try a smaller PDF).';
-    }
-    if (s.toLowerCase().contains('timeout')) {
-      return 'AI generation is taking too long. Please try again or use a smaller file.';
-    }
-    if (s.contains('too large for the AI model')) {
-      return 'Document is too large. Try a smaller file or fewer pages.';
-    }
-
-    // During dev, this is helpful. In release, keep generic.
-    return 'Error generating quiz: $s';
-  }
-
-  // --- UI sections (unchanged from your version except where needed) ---
 
   Widget _buildTabSection(ColorScheme colorScheme) {
     return Card(
@@ -634,24 +613,23 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      showSnackBar(context: context, message: 'Failed to pick file: $e');
+      showErrorSnackBar(
+        context: context,
+        error: e,
+        fallbackMessage: 'Could not open the file picker. Please try again.',
+      );
     }
   }
 
-  Future<void> _generateQuiz(
-    BuildContext blocContext,
-    ColorScheme colorScheme,
-  ) async {
-    final currentUser = getIt<AuthRepository>().currentUser;
+  Future<void> _generateQuiz(BuildContext blocContext) async {
+    final currentUserId = _currentUserId(blocContext);
 
     final minutes = int.tryParse(_minutesController.text) ?? 0;
     final seconds = int.tryParse(_secondsController.text) ?? 0;
     if (minutes == 0 && seconds == 0) {
-      showSnackBar(
+      showErrorMessageSnackBar(
         context: context,
         message: AppStrings.pleaseEnterValidTimeDuration,
-        backgroundColor: colorScheme.error,
-        textColor: colorScheme.onError,
       );
       return;
     }
@@ -660,11 +638,9 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
 
     final numQuestions = int.tryParse(_numQuestionsController.text.trim()) ?? 0;
     if (numQuestions <= 0) {
-      showSnackBar(
+      showErrorMessageSnackBar(
         context: context,
         message: 'Please enter a valid number of questions.',
-        backgroundColor: colorScheme.error,
-        textColor: colorScheme.onError,
       );
       return;
     }
@@ -674,11 +650,9 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
     if (_selectedTabIndex == 1) {
       final file = _selectedFile;
       if (file == null) {
-        showSnackBar(
+        showErrorMessageSnackBar(
           context: context,
           message: 'Please select a file.',
-          backgroundColor: colorScheme.error,
-          textColor: colorScheme.onError,
         );
         return;
       }
@@ -687,7 +661,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
         AiQuizGenerateFromFileRequested(
           file: file,
           numQuestions: numQuestions,
-          userId: currentUser?.id,
+          userId: currentUserId,
           durationSeconds: durationSeconds,
           extraInstructions: _extraInfoController.text.trim().isEmpty
               ? null
@@ -697,11 +671,9 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
     } else {
       final text = _textController.text.trim();
       if (text.isEmpty) {
-        showSnackBar(
+        showErrorMessageSnackBar(
           context: context,
           message: 'Please enter some text.',
-          backgroundColor: colorScheme.error,
-          textColor: colorScheme.onError,
         );
         return;
       }
@@ -710,10 +682,15 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
         AiQuizGenerateFromTextRequested(
           text: text,
           numQuestions: numQuestions,
-          userId: currentUser?.id,
+          userId: currentUserId,
           durationSeconds: durationSeconds,
         ),
       );
     }
+  }
+
+  String? _currentUserId(BuildContext context) {
+    final authState = context.read<AuthBloc>().state;
+    return authState is AuthAuthenticated ? authState.user.id : null;
   }
 }

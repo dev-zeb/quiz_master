@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quiz_master/core/config/utils.dart';
-import 'package:quiz_master/core/di/injection.dart';
 import 'package:quiz_master/core/ui/widgets/circular_border_progress_painter.dart';
 import 'package:quiz_master/core/utils/dialog_utils.dart';
-import 'package:quiz_master/features/auth/domain/repositories/auth_repository.dart';
+import 'package:quiz_master/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:quiz_master/features/auth/presentation/bloc/auth_state.dart';
 import 'package:quiz_master/features/quiz/domain/entities/question.dart';
 import 'package:quiz_master/features/quiz/domain/entities/quiz.dart';
 import 'package:quiz_master/features/quiz/domain/entities/quiz_history.dart';
@@ -26,6 +26,8 @@ class QuizPlayScreen extends StatefulWidget {
 
 class _QuizPlayScreenState extends State<QuizPlayScreen> {
   int _currentQuestionIndex = 0;
+  bool _canLeaveScreen = false;
+  bool _isFinishingQuiz = false;
   late int _quizTimeSeconds;
 
   late final List<Question> _questions;
@@ -61,21 +63,10 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     final progressValue = (progressRate * 100).toStringAsFixed(2);
 
     return PopScope(
-      canPop: true,
+      canPop: _canLeaveScreen,
       onPopInvokedWithResult: (didPop, res) async {
         if (didPop) return;
-
-        final result = await showConfirmationDialog(
-          context,
-          title: 'Cancel Quiz?',
-          content: 'The progress of this quiz session will be lost.',
-          okButtonText: 'Yes',
-          okButtonTap: () async {},
-        );
-
-        if (result == true && context.mounted) {
-          context.pop();
-        }
+        await _attemptExitQuiz();
       },
       child: Scaffold(
         body: Column(
@@ -104,17 +95,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                       ),
                     ),
                     onTap: () async {
-                      final result = await showConfirmationDialog(
-                        context,
-                        title: 'Cancel Quiz?',
-                        content:
-                            'The progress of this quiz session will be lost.',
-                        okButtonText: 'Yes',
-                        okButtonTap: () async {},
-                      );
-                      if (result == true && context.mounted) {
-                        context.pop();
-                      }
+                      await _attemptExitQuiz();
                     },
                   ),
                 ),
@@ -301,8 +282,12 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     required Color iconColor,
     required Duration delay,
   }) async {
+    if (_isFinishingQuiz) return;
+    _isFinishingQuiz = true;
+
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (context) => Dialog(
         backgroundColor: colorScheme.surfaceContainer,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -339,7 +324,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     final elapsedTime =
         (DateTime.now().millisecondsSinceEpoch - _startTimeMillis) ~/ 1000;
 
-    final userId = getIt<AuthRepository>().currentUser?.id;
+    final userId = _currentUserId(context);
 
     final quizHistory = QuizHistory(
       id: UniqueKey().toString(),
@@ -357,7 +342,28 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     await Future.delayed(delay);
 
     if (!mounted) return;
+    setState(() => _canLeaveScreen = true);
     context.pop(); // close dialog
     context.go('/result', extra: quizHistory);
+  }
+
+  Future<void> _attemptExitQuiz() async {
+    final result = await showConfirmationDialog(
+      context,
+      title: 'Cancel Quiz?',
+      content: 'The progress of this quiz session will be lost.',
+      okButtonText: 'Yes',
+      okButtonTap: () async {},
+    );
+
+    if (result == true && mounted) {
+      setState(() => _canLeaveScreen = true);
+      context.pop();
+    }
+  }
+
+  String? _currentUserId(BuildContext context) {
+    final authState = context.read<AuthBloc>().state;
+    return authState is AuthAuthenticated ? authState.user.id : null;
   }
 }

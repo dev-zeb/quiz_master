@@ -124,12 +124,6 @@ class QuizListItem extends StatelessWidget {
                         okButtonText: 'Delete',
                         okButtonTap: () async {
                           context.read<QuizBloc>().add(QuizDeleted(quiz.id));
-                          if (context.mounted) {
-                            showSnackBar(
-                              context: context,
-                              message: 'Quiz deleted successfully',
-                            );
-                          }
                         },
                       );
                       break;

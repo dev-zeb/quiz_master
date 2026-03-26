@@ -27,7 +27,7 @@ class QuizListScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (state.error != null && state.quizzes.isEmpty) {
+          if (state.errorOrNull != null && state.quizzes.isEmpty) {
             return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,

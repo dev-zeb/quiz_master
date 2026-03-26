@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:quiz_master/core/ui/widgets/custom_app_bar.dart';
 import 'package:quiz_master/core/ui/widgets/empty_list_widget.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/quiz_bloc.dart';
+import 'package:quiz_master/features/quiz/presentation/bloc/quiz_event.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/quiz_state.dart';
 import 'package:quiz_master/features/quiz/presentation/widgets/quiz_history_list_item.dart';
 
@@ -25,6 +26,23 @@ class QuizHistoryScreen extends StatelessWidget {
 
           if (state.isLoading && sortedHistory.isEmpty) {
             return const Center(child: CircularProgressIndicator());
+          }
+
+          if (state.errorOrNull != null && sortedHistory.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Could not load quiz history'),
+                  const SizedBox(height: 18),
+                  ElevatedButton(
+                    onPressed: () =>
+                        context.read<QuizBloc>().add(QuizReloadRequested()),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
           }
 
           if (sortedHistory.isEmpty) {

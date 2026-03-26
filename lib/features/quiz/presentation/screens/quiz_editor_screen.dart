@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quiz_master/core/config/strings.dart';
-import 'package:quiz_master/core/di/injection.dart';
 import 'package:quiz_master/core/ui/widgets/custom_app_bar.dart';
 import 'package:quiz_master/core/ui/widgets/scroll_to_button.dart';
 import 'package:quiz_master/core/utils/dialog_utils.dart';
-import 'package:quiz_master/features/auth/domain/repositories/auth_repository.dart';
+import 'package:quiz_master/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:quiz_master/features/auth/presentation/bloc/auth_state.dart';
 import 'package:quiz_master/features/quiz/domain/entities/question.dart';
 import 'package:quiz_master/features/quiz/domain/entities/quiz.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/quiz_bloc.dart';
@@ -197,7 +197,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
                           : AppStrings.updateQuiz,
                       icon: Icons.save,
                       isRightAligned: false,
-                      onTap: () => _submitQuiz(colorScheme),
+                      onTap: _submitQuiz,
                     ),
                   ],
                 ),
@@ -297,17 +297,13 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
     });
   }
 
-  Future<void> _submitQuiz(ColorScheme colorScheme) async {
-    final currentUser = getIt<AuthRepository>().currentUser;
-
+  Future<void> _submitQuiz() async {
     final minutes = int.tryParse(_minutesController.text) ?? 0;
     final seconds = int.tryParse(_secondsController.text) ?? 0;
     if (minutes == 0 && seconds == 0) {
-      showSnackBar(
+      showErrorMessageSnackBar(
         context: context,
         message: AppStrings.pleaseEnterValidTimeDuration,
-        backgroundColor: colorScheme.error,
-        textColor: colorScheme.onError,
       );
       return;
     }
@@ -319,7 +315,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
     }
 
     if (_questionKeys.isEmpty) {
-      showSnackBar(
+      showErrorMessageSnackBar(
         context: context,
         message: AppStrings.pleaseAddAtLeastOneQuestion,
       );
@@ -337,7 +333,8 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
     }
 
     final totalDurationInSeconds = (minutes * 60) + seconds;
-    final userId = currentUser?.id ?? editingQuiz?.userId;
+    final userId = _currentUserId(context);
+    final lastSyncedAt = userId != null ? DateTime.now() : null;
 
     if (editingQuiz == null) {
       final newQuiz = Quiz(
@@ -346,7 +343,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
         questions: questions,
         durationSeconds: totalDurationInSeconds,
         userId: userId,
-        lastSyncedAt: DateTime.now(),
+        lastSyncedAt: lastSyncedAt,
         syncStatus: SyncStatus.pending,
       );
 
@@ -354,7 +351,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
       setState(() => editingQuiz = newQuiz);
 
       if (mounted) {
-        showSnackBar(
+        showSuccessSnackBar(
           context: context,
           message: AppStrings.successfullySavedQuiz,
         );
@@ -365,7 +362,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
         questions: questions,
         durationSeconds: totalDurationInSeconds,
         userId: userId,
-        lastSyncedAt: DateTime.now(),
+        lastSyncedAt: lastSyncedAt,
         syncStatus: SyncStatus.pending,
       );
 
@@ -373,7 +370,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
       setState(() => editingQuiz = updatedQuiz);
 
       if (mounted) {
-        showSnackBar(
+        showSuccessSnackBar(
           context: context,
           message: AppStrings.successfullyUpdatedQuiz,
         );
@@ -390,5 +387,10 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
       curve: Curves.easeInOut,
       alignment: 0.1,
     );
+  }
+
+  String? _currentUserId(BuildContext context) {
+    final authState = context.read<AuthBloc>().state;
+    return authState is AuthAuthenticated ? authState.user.id : null;
   }
 }

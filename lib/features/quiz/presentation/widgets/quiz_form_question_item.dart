@@ -16,6 +16,7 @@ class QuizFormQuestionItem extends StatefulWidget {
 }
 
 class QuizFormQuestionItemState extends State<QuizFormQuestionItem> {
+  late final String _questionId;
   final TextEditingController _questionController = TextEditingController();
   final List<TextEditingController> _optionControllers = [];
   final GlobalKey<FormState> questionFormKey = GlobalKey();
@@ -24,6 +25,7 @@ class QuizFormQuestionItemState extends State<QuizFormQuestionItem> {
   @override
   void initState() {
     super.initState();
+    _questionId = widget.question?.id ?? UniqueKey().toString();
 
     if (widget.question != null) {
       _questionController.text = widget.question!.text;
@@ -152,15 +154,12 @@ class QuizFormQuestionItemState extends State<QuizFormQuestionItem> {
   }
 
   Question? getQuestion() {
-    final colorScheme = Theme.of(context).colorScheme;
-
     final question = _questionController.text.trim();
     if (question.isEmpty) {
       showSnackBar(
         context: context,
         message: AppStrings.pleaseEnterQuestionAndOptions,
-        backgroundColor: colorScheme.error,
-        textColor: colorScheme.onError,
+        type: AppSnackBarType.error,
       );
       return null;
     }
@@ -176,8 +175,7 @@ class QuizFormQuestionItemState extends State<QuizFormQuestionItem> {
       showSnackBar(
         context: context,
         message: AppStrings.optionsMustBeUnique,
-        backgroundColor: colorScheme.error,
-        textColor: colorScheme.onError,
+        type: AppSnackBarType.error,
       );
       return null;
     }
@@ -186,8 +184,7 @@ class QuizFormQuestionItemState extends State<QuizFormQuestionItem> {
       showSnackBar(
         context: context,
         message: AppStrings.pleaseEnterQuestionAndOptions,
-        backgroundColor: colorScheme.error,
-        textColor: colorScheme.onError,
+        type: AppSnackBarType.error,
       );
       return null;
     }
@@ -199,10 +196,6 @@ class QuizFormQuestionItemState extends State<QuizFormQuestionItem> {
       options.insert(0, selectedAnswer);
     }
 
-    return Question(
-      id: UniqueKey().toString(),
-      text: question,
-      answers: options,
-    );
+    return Question(id: _questionId, text: question, answers: options);
   }
 }
