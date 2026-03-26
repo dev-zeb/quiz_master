@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:quiz_master/core/config/theme/app_themes.dart';
 import 'package:quiz_master/features/quiz/domain/entities/question.dart';
+import 'package:quiz_master/features/quiz/presentation/widgets/history_info_chip.dart';
 
 class QuizHistoryQuestionItem extends StatelessWidget {
   final Question question;
@@ -18,16 +19,14 @@ class QuizHistoryQuestionItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final correctAnswer = question.correctAnswer;
-    final [answerInfo, color] = _getAnswerInfoText(
+    final answerStatus = _getAnswerStatus(
       selectedAnswer,
       correctAnswer,
       colorScheme,
     );
 
-    Color? fontColor;
-    double? fontSize;
-
     return Card(
+      margin: EdgeInsets.zero,
       color: colorScheme.surfaceContainer,
       clipBehavior: Clip.antiAlias,
       elevation: 2,
@@ -39,37 +38,38 @@ class QuizHistoryQuestionItem extends StatelessWidget {
             Text(
               'Q${questionIndex + 1}: ${question.text}',
               style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: colorScheme.primary,
-              ),
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.primary,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            HistoryInfoChip(
+              icon: answerStatus.icon,
+              label: answerStatus.label,
+              foregroundColor: answerStatus.foregroundColor,
+              backgroundColor: answerStatus.backgroundColor,
+              borderColor: answerStatus.borderColor,
+              iconBackgroundColor: answerStatus.iconBackgroundColor,
             ),
             const SizedBox(height: 12),
             ...question.answers.map((ans) {
               final isCorrect = ans == correctAnswer;
               final isSelected = ans == selectedAnswer;
-
-              Color bg;
-              Icon? icon;
-
-              fontSize = 15;
-              fontColor = colorScheme.primary;
-              if (isSelected && isCorrect) {
-                bg = colorScheme.tertiary;
-                fontColor = colorScheme.onTertiary;
-                fontSize = 16;
-                icon = Icon(Icons.check_circle, color: colorScheme.onTertiary);
-              } else if (isSelected && !isCorrect) {
-                bg = colorScheme.error;
-                fontColor = colorScheme.onError;
-                icon = Icon(Icons.cancel, color: colorScheme.onError);
-              } else if (isCorrect) {
-                bg = colorScheme.tertiary.withValues(alpha: 0.2);
-                icon = Icon(Icons.check, color: colorScheme.tertiary);
-              } else {
-                bg = colorScheme.primary.withValues(alpha: 0.05);
-                icon = null;
-              }
+              final optionTone = isSelected && isCorrect
+                  ? colorScheme.tertiary
+                  : isSelected && !isCorrect
+                      ? colorScheme.error
+                      : isCorrect
+                          ? colorScheme.tertiary
+                          : colorScheme.primary;
+              final optionIcon = isSelected && isCorrect
+                  ? Icons.check_circle
+                  : isSelected && !isCorrect
+                      ? Icons.cancel
+                      : isCorrect
+                          ? Icons.check
+                          : null;
 
               return Container(
                 margin: const EdgeInsets.symmetric(vertical: 4),
@@ -78,37 +78,53 @@ class QuizHistoryQuestionItem extends StatelessWidget {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(8),
+                  color: optionTone.withValues(
+                    alpha: isSelected || isCorrect ? 0.08 : 0.04,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: optionTone.withValues(
+                      alpha: isSelected || isCorrect ? 0.35 : 0.10,
+                    ),
+                  ),
                 ),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
                         ans,
-                        style: TextStyle(color: fontColor, fontSize: fontSize),
+                        style: TextStyle(
+                          color: colorScheme.primary,
+                          fontSize: isSelected || isCorrect ? 15.5 : 15,
+                          fontWeight: isSelected ? FontWeight.w600 : null,
+                        ),
                       ),
                     ),
-                    if (icon != null) icon,
-                    if (icon != null) const SizedBox(width: 8),
+                    if (isSelected)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Text(
+                          'Your answer',
+                          style: TextStyle(
+                            color: optionTone,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    if (optionIcon != null)
+                      Icon(optionIcon, size: 18, color: optionTone),
                   ],
                 ),
               );
             }),
-            Padding(
-              padding: EdgeInsets.only(top: 8.0, left: 8),
-              child: Text(
-                answerInfo,
-                style: TextStyle(color: color, fontSize: 16),
-              ),
-            ),
           ],
         ),
       ),
     );
   }
 
-  _getAnswerInfoText(
+  _AnswerStatus _getAnswerStatus(
     String? selectedAnswer,
     String correctAnswer,
     ColorScheme colorScheme,
@@ -117,11 +133,52 @@ class QuizHistoryQuestionItem extends StatelessWidget {
     final isSelected = selectedAnswer != '' && selectedAnswer != null;
 
     if (isSelected && isCorrect) {
-      return ["Correct Answer!", colorScheme.tertiary];
-    } else if (!isSelected) {
-      return ["You did not answer this question.", AppColors.warningOrange];
-    } else if (!isCorrect) {
-      return ["Wrong Answer!", colorScheme.error];
+      return _AnswerStatus(
+        label: 'Correct answer',
+        foregroundColor: colorScheme.onTertiary,
+        backgroundColor: colorScheme.tertiary,
+        borderColor: colorScheme.tertiary,
+        iconBackgroundColor: colorScheme.onTertiary.withValues(alpha: 0.18),
+        icon: Icons.check_circle_rounded,
+      );
     }
+
+    if (!isSelected) {
+      return _AnswerStatus(
+        label: 'Skipped',
+        foregroundColor: Colors.white,
+        backgroundColor: AppColors.warningOrange,
+        borderColor: AppColors.warningOrange,
+        iconBackgroundColor: Colors.white.withValues(alpha: 0.18),
+        icon: Icons.remove_circle_outline_rounded,
+      );
+    }
+
+    return _AnswerStatus(
+      label: 'Wrong answer',
+      foregroundColor: colorScheme.onError,
+      backgroundColor: colorScheme.error,
+      borderColor: colorScheme.error,
+      iconBackgroundColor: colorScheme.onError.withValues(alpha: 0.18),
+      icon: Icons.cancel_rounded,
+    );
   }
+}
+
+class _AnswerStatus {
+  const _AnswerStatus({
+    required this.label,
+    required this.foregroundColor,
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.iconBackgroundColor,
+    required this.icon,
+  });
+
+  final String label;
+  final Color foregroundColor;
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color iconBackgroundColor;
+  final IconData icon;
 }

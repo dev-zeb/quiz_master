@@ -24,15 +24,15 @@ class QuizListItem extends StatelessWidget {
     final timerText = minutesInt == 0
         ? '${secondsInt}s'
         : secondsInt == 0
-        ? '${minutesInt}m'
-        : '${minutesInt}m ${secondsInt}s';
+            ? '${minutesInt}m'
+            : '${minutesInt}m ${secondsInt}s';
 
     return Card(
       color: colorScheme.surfaceContainer,
       clipBehavior: Clip.antiAlias,
       elevation: 2,
       child: InkWell(
-        onTap: () => context.push('/play', extra: quiz),
+        onTap: () => _confirmAndPlay(context, timerText),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -109,7 +109,7 @@ class QuizListItem extends StatelessWidget {
                 onSelected: (selected) async {
                   switch (selected) {
                     case 'play':
-                      context.push('/play', extra: quiz);
+                      await _confirmAndPlay(context, timerText);
                       break;
 
                     case 'edit':
@@ -134,6 +134,22 @@ class QuizListItem extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _confirmAndPlay(BuildContext context, String timerText) async {
+    await showConfirmationDialog(
+      context,
+      title: 'Start Quiz?',
+      content:
+          'You are about to play "${quiz.title}". This quiz has ${quiz.questions.length} questions and a time limit of $timerText.',
+      okButtonText: 'Start',
+      okButtonTap: () async {
+        if (context.mounted) {
+          context.push('/play', extra: quiz);
+        }
+      },
+      cancelButtonText: 'Not now',
     );
   }
 }

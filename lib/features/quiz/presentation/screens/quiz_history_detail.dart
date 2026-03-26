@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:quiz_master/core/ui/widgets/custom_app_bar.dart';
 import 'package:quiz_master/features/quiz/domain/entities/quiz_history.dart';
+import 'package:quiz_master/features/quiz/presentation/widgets/history_info_chip.dart';
 import 'package:quiz_master/features/quiz/presentation/widgets/quiz_history_question_item.dart';
 
 class QuizHistoryDetail extends StatelessWidget {
@@ -18,7 +19,7 @@ class QuizHistoryDetail extends StatelessWidget {
     return Scaffold(
       appBar: customAppBar(
         context: context,
-        title: 'Quiz Play Details',
+        title: 'Attempt Details',
         hasBackButton: true,
       ),
       body: Padding(
@@ -28,51 +29,61 @@ class QuizHistoryDetail extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 8),
-              RichText(
-                text: TextSpan(
-                  children: [
-                    TextSpan(
-                      text: 'Quiz Title: ',
-                      style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                        color: colorScheme.primary.withValues(alpha: 0.75),
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+              Card(
+                margin: EdgeInsets.zero,
+                color: colorScheme.surfaceContainer,
+                elevation: 2,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        child: Text(
+                          quizHistory.quizTitle,
+                          style: TextStyle(
+                            color: colorScheme.primary,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
-                    ),
-                    TextSpan(
-                      text: quizHistory.quizTitle,
-                      style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                        color: colorScheme.primary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(height: 6),
+                      Text(
+                        '$formattedDate at $formattedTime',
+                        style: TextStyle(
+                          color: colorScheme.primary.withValues(alpha: 0.72),
+                          fontSize: 14,
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          HistoryInfoChip(
+                            icon: Icons.emoji_events_outlined,
+                            label: 'Score ${quizHistory.scorePercent.round()}%',
+                          ),
+                          HistoryInfoChip(
+                            icon: Icons.check_circle_outline_rounded,
+                            label:
+                                '${quizHistory.correctAnswers}/${quizHistory.totalQuestions} correct',
+                          ),
+                          HistoryInfoChip(
+                            icon: Icons.timer_outlined,
+                            label: _formatDuration(
+                              quizHistory.elapsedTimeSeconds,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Text(
-                    'Played on:',
-                    style: TextStyle(
-                      color: colorScheme.primary.withValues(alpha: 0.75),
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '$formattedDate at $formattedTime',
-                    style: TextStyle(
-                      color: colorScheme.primary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
@@ -85,7 +96,7 @@ class QuizHistoryDetail extends StatelessWidget {
                 ),
               ),
               Container(
-                color: colorScheme.primary,
+                color: colorScheme.primary.withValues(alpha: 0.28),
                 height: 1,
                 width: double.infinity,
               ),
@@ -108,5 +119,14 @@ class QuizHistoryDetail extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _formatDuration(int totalSeconds) {
+    final minutes = totalSeconds ~/ 60;
+    final seconds = totalSeconds % 60;
+
+    if (minutes == 0) return '${seconds}s';
+    if (seconds == 0) return '${minutes}m';
+    return '${minutes}m ${seconds}s';
   }
 }
