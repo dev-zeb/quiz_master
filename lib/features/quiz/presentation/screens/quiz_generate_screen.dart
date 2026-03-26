@@ -228,7 +228,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                     icon: Icons.text_fields_rounded,
                     label: 'Text',
                     isSelected: _selectedTabIndex == 0,
-                    onTap: () => setState(() => _selectedTabIndex = 0),
+                    onTap: () => _changeInputSource(0),
                     colorScheme: colorScheme,
                   ),
                 ),
@@ -237,7 +237,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                     icon: Icons.attach_file_rounded,
                     label: 'File',
                     isSelected: _selectedTabIndex == 1,
-                    onTap: () => setState(() => _selectedTabIndex = 1),
+                    onTap: () => _changeInputSource(1),
                     colorScheme: colorScheme,
                   ),
                 ),
@@ -305,6 +305,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
 
   Widget _buildTextInputSection(ColorScheme colorScheme) {
     return Card(
+      key: const ValueKey('ai_text_input_section'),
       color: colorScheme.surfaceContainer,
       elevation: 3,
       child: Padding(
@@ -322,6 +323,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
             ),
             const SizedBox(height: 12),
             TextFormField(
+              key: const ValueKey('ai_text_input_field'),
               controller: _textController,
               maxLines: 8,
               decoration: InputDecoration(
@@ -363,6 +365,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
 
   Widget _buildFileInputSection(ColorScheme colorScheme) {
     return Card(
+      key: const ValueKey('ai_file_input_section'),
       color: colorScheme.surfaceContainer,
       elevation: 3,
       child: Padding(
@@ -433,6 +436,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
             ),
             const SizedBox(height: 8),
             TextFormField(
+              key: const ValueKey('ai_extra_instructions_field'),
               controller: _extraInfoController,
               maxLines: 3,
               decoration: InputDecoration(
@@ -621,6 +625,13 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
     }
   }
 
+  void _changeInputSource(int index) {
+    if (_selectedTabIndex == index) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() => _selectedTabIndex = index);
+  }
+
   Future<void> _generateQuiz(BuildContext blocContext) async {
     final currentUserId = _currentUserId(blocContext);
 
@@ -658,16 +669,16 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
       }
 
       blocContext.read<AiQuizBloc>().add(
-        AiQuizGenerateFromFileRequested(
-          file: file,
-          numQuestions: numQuestions,
-          userId: currentUserId,
-          durationSeconds: durationSeconds,
-          extraInstructions: _extraInfoController.text.trim().isEmpty
-              ? null
-              : _extraInfoController.text.trim(),
-        ),
-      );
+            AiQuizGenerateFromFileRequested(
+              file: file,
+              numQuestions: numQuestions,
+              userId: currentUserId,
+              durationSeconds: durationSeconds,
+              extraInstructions: _extraInfoController.text.trim().isEmpty
+                  ? null
+                  : _extraInfoController.text.trim(),
+            ),
+          );
     } else {
       final text = _textController.text.trim();
       if (text.isEmpty) {
@@ -679,13 +690,13 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
       }
 
       blocContext.read<AiQuizBloc>().add(
-        AiQuizGenerateFromTextRequested(
-          text: text,
-          numQuestions: numQuestions,
-          userId: currentUserId,
-          durationSeconds: durationSeconds,
-        ),
-      );
+            AiQuizGenerateFromTextRequested(
+              text: text,
+              numQuestions: numQuestions,
+              userId: currentUserId,
+              durationSeconds: durationSeconds,
+            ),
+          );
     }
   }
 
