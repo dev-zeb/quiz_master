@@ -6,6 +6,7 @@ import 'package:quiz_master/core/ui/widgets/empty_list_widget.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/quiz_bloc.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/quiz_event.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/quiz_state.dart';
+import 'package:quiz_master/features/quiz/presentation/view_models/quiz_history_summary.dart';
 import 'package:quiz_master/features/quiz/presentation/widgets/quiz_history_list_item.dart';
 
 class QuizHistoryScreen extends StatelessWidget {
@@ -16,19 +17,18 @@ class QuizHistoryScreen extends StatelessWidget {
     return Scaffold(
       appBar: customAppBar(
         context: context,
-        title: 'Quiz Play History',
+        title: 'Quiz History',
         hasBackButton: true,
       ),
       body: BlocBuilder<QuizBloc, QuizState>(
         builder: (context, state) {
-          final sortedHistory = List.of(state.histories)
-            ..sort((a, b) => b.playedAt.compareTo(a.playedAt));
+          final summaries = QuizHistorySummary.fromHistories(state.histories);
 
-          if (state.isLoading && sortedHistory.isEmpty) {
+          if (state.isLoading && summaries.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (state.errorOrNull != null && sortedHistory.isEmpty) {
+          if (state.errorOrNull != null && summaries.isEmpty) {
             return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -45,7 +45,7 @@ class QuizHistoryScreen extends StatelessWidget {
             );
           }
 
-          if (sortedHistory.isEmpty) {
+          if (summaries.isEmpty) {
             return EmptyListWidget(
               iconData: Icons.history_toggle_off_rounded,
               title: "No Quiz History Yet",
@@ -60,12 +60,12 @@ class QuizHistoryScreen extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(left: 16, right: 16, bottom: 20),
             child: ListView.builder(
-              itemCount: sortedHistory.length,
+              itemCount: summaries.length,
               itemBuilder: (_, idx) {
-                final quizHistory = sortedHistory[idx];
+                final summary = summaries[idx];
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12.0),
-                  child: QuizHistoryListItem(quizHistory: quizHistory),
+                  child: QuizHistoryListItem(summary: summary),
                 );
               },
             ),

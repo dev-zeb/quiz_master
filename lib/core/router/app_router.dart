@@ -13,9 +13,11 @@ import 'package:quiz_master/features/quiz/presentation/screens/quiz_editor_scree
 import 'package:quiz_master/features/quiz/presentation/screens/quiz_generate_screen.dart';
 import 'package:quiz_master/features/quiz/presentation/screens/quiz_history_detail.dart';
 import 'package:quiz_master/features/quiz/presentation/screens/quiz_history_screen.dart';
+import 'package:quiz_master/features/quiz/presentation/screens/quiz_history_sessions_screen.dart';
 import 'package:quiz_master/features/quiz/presentation/screens/quiz_list_screen.dart';
 import 'package:quiz_master/features/quiz/presentation/screens/quiz_play_screen.dart';
 import 'package:quiz_master/features/quiz/presentation/screens/quiz_result_screen.dart';
+import 'package:quiz_master/features/quiz/presentation/view_models/quiz_history_summary.dart';
 
 import 'go_router_refresh_stream.dart';
 
@@ -31,8 +33,7 @@ GoRouter createAppRouter(AuthBloc authBloc) {
       if (isAuthBootstrapping) return null;
 
       final isSignedIn = authState is AuthAuthenticated;
-      final isAuthRoute =
-          state.matchedLocation == '/sign-in' ||
+      final isAuthRoute = state.matchedLocation == '/sign-in' ||
           state.matchedLocation == '/sign-up';
 
       final protected = <String>{'/profile'};
@@ -82,6 +83,19 @@ GoRouter createAppRouter(AuthBloc authBloc) {
                 );
               }
               return QuizHistoryDetail(quizHistory: history);
+            },
+          ),
+          GoRoute(
+            path: 'history/quiz',
+            builder: (context, state) {
+              final summary = state.extra;
+              if (summary is! QuizHistorySummary) {
+                return const _RouteDataErrorScreen(
+                  message:
+                      'The selected quiz history overview could not be loaded.',
+                );
+              }
+              return QuizHistorySessionsScreen(summary: summary);
             },
           ),
           GoRoute(
