@@ -8,6 +8,7 @@ import 'package:quiz_master/core/utils/dialog_utils.dart';
 import 'package:quiz_master/features/quiz/domain/entities/quiz.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/quiz_bloc.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/quiz_event.dart';
+import 'package:quiz_master/features/quiz/presentation/widgets/quiz_origin_chip.dart';
 
 class QuizListItem extends StatelessWidget {
   final Quiz quiz;
@@ -58,6 +59,10 @@ class QuizListItem extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (quiz.isAiGenerated) ...[
+                      const SizedBox(height: 8),
+                      const QuizOriginChip(compact: true),
+                    ],
                     const SizedBox(height: 8),
                     Row(
                       children: [

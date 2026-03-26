@@ -13,6 +13,7 @@ import 'package:quiz_master/features/quiz/presentation/bloc/quiz_event.dart';
 import 'package:quiz_master/features/quiz/presentation/widgets/question_card.dart';
 import 'package:quiz_master/features/quiz/presentation/widgets/quiz_form_question_item.dart';
 import 'package:quiz_master/core/ui/widgets/circular_border_button.dart';
+import 'package:quiz_master/features/quiz/presentation/widgets/quiz_origin_chip.dart';
 import 'package:quiz_master/features/quiz/presentation/widgets/quiz_text_field.dart';
 import 'package:quiz_master/features/quiz/presentation/widgets/quiz_time_input_field.dart';
 
@@ -42,6 +43,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
 
   bool _showScrollDownButton = false;
   bool _showScrollUpButton = false;
+  bool _isPersistedQuiz = false;
 
   Quiz? editingQuiz;
 
@@ -53,6 +55,8 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
     if (widget.quiz == null) {
       _initializeNewQuizValues();
     } else {
+      _isPersistedQuiz =
+          context.read<QuizBloc>().getQuizById(widget.quiz!.id) != null;
       _initializeExistingQuizValues();
     }
   }
@@ -80,7 +84,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
     return Scaffold(
       appBar: customAppBar(
         context: context,
-        title: editingQuiz == null
+        title: !_isPersistedQuiz
             ? AppStrings.addNewQuizPageTitle
             : AppStrings.updateQuizPageTitle,
         hasBackButton: true,
@@ -107,6 +111,13 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (editingQuiz?.isAiGenerated == true) ...[
+                            const Align(
+                              alignment: Alignment.centerLeft,
+                              child: QuizOriginChip(),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
                           QuizTextField(
                             fieldKey: _titleFieldKey,
                             focusNode: _titleFocusNode,
@@ -192,7 +203,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
                       onTap: _addNewQuestion,
                     ),
                     CircularBorderedButton(
-                      text: editingQuiz == null
+                      text: !_isPersistedQuiz
                           ? AppStrings.saveQuiz
                           : AppStrings.updateQuiz,
                       icon: Icons.save,
@@ -336,19 +347,30 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
     final userId = _currentUserId(context);
     final lastSyncedAt = userId != null ? DateTime.now() : null;
 
-    if (editingQuiz == null) {
-      final newQuiz = Quiz(
-        id: UniqueKey().toString(),
-        title: _titleController.text.trim(),
-        questions: questions,
-        durationSeconds: totalDurationInSeconds,
-        userId: userId,
-        lastSyncedAt: lastSyncedAt,
-        syncStatus: SyncStatus.pending,
-      );
+    if (!_isPersistedQuiz) {
+      final newQuiz = editingQuiz?.copyWith(
+            title: _titleController.text.trim(),
+            questions: questions,
+            durationSeconds: totalDurationInSeconds,
+            userId: userId,
+            lastSyncedAt: lastSyncedAt,
+            syncStatus: SyncStatus.pending,
+          ) ??
+          Quiz(
+            id: UniqueKey().toString(),
+            title: _titleController.text.trim(),
+            questions: questions,
+            durationSeconds: totalDurationInSeconds,
+            userId: userId,
+            lastSyncedAt: lastSyncedAt,
+            syncStatus: SyncStatus.pending,
+          );
 
       context.read<QuizBloc>().add(QuizAdded(newQuiz));
-      setState(() => editingQuiz = newQuiz);
+      setState(() {
+        editingQuiz = newQuiz;
+        _isPersistedQuiz = true;
+      });
 
       if (mounted) {
         showSuccessSnackBar(
@@ -367,7 +389,10 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
       );
 
       context.read<QuizBloc>().add(QuizUpdated(updatedQuiz));
-      setState(() => editingQuiz = updatedQuiz);
+      setState(() {
+        editingQuiz = updatedQuiz;
+        _isPersistedQuiz = true;
+      });
 
       if (mounted) {
         showSuccessSnackBar(

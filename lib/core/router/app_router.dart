@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:quiz_master/core/ui/screens/about_quiz_master_screen.dart';
 import 'package:quiz_master/core/ui/screens/settings_page.dart';
 import 'package:quiz_master/core/ui/screens/start_screen.dart';
 import 'package:quiz_master/features/auth/presentation/bloc/auth_bloc.dart';
@@ -52,6 +53,12 @@ GoRouter createAppRouter(AuthBloc authBloc) {
           GoRoute(
             path: 'settings',
             builder: (context, _) => const SettingsScreen(),
+            routes: [
+              GoRoute(
+                path: 'about',
+                builder: (context, _) => const AboutQuizMasterScreen(),
+              ),
+            ],
           ),
           GoRoute(
             path: 'profile',
