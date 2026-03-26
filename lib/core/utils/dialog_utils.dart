@@ -1,17 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:quiz_master/core/ui/widgets/clickable_text_widget.dart';
 
+import '../error/error_message_mapper.dart';
+
+enum AppSnackBarType { info, success, error }
+
 void showSnackBar({
   required BuildContext context,
   required String message,
+  AppSnackBarType type = AppSnackBarType.info,
   Color? textColor,
   Color? backgroundColor,
   Duration snackDuration = const Duration(milliseconds: 1500),
 }) {
   final colorScheme = Theme.of(context).colorScheme;
 
-  textColor ??= colorScheme.onSecondary;
-  backgroundColor ??= colorScheme.secondary;
+  switch (type) {
+    case AppSnackBarType.info:
+      textColor ??= colorScheme.onSecondary;
+      backgroundColor ??= colorScheme.secondary;
+      break;
+    case AppSnackBarType.success:
+      textColor ??= colorScheme.onTertiary;
+      backgroundColor ??= colorScheme.tertiary;
+      break;
+    case AppSnackBarType.error:
+      textColor ??= colorScheme.onError;
+      backgroundColor ??= colorScheme.error;
+      break;
+  }
 
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
@@ -26,6 +43,59 @@ void showSnackBar({
       margin: EdgeInsets.symmetric(horizontal: 20, vertical: 40),
       showCloseIcon: true,
     ),
+  );
+}
+
+void showInfoSnackBar({
+  required BuildContext context,
+  required String message,
+  Duration snackDuration = const Duration(milliseconds: 1500),
+}) {
+  showSnackBar(
+    context: context,
+    message: message,
+    type: AppSnackBarType.info,
+    snackDuration: snackDuration,
+  );
+}
+
+void showSuccessSnackBar({
+  required BuildContext context,
+  required String message,
+  Duration snackDuration = const Duration(milliseconds: 1500),
+}) {
+  showSnackBar(
+    context: context,
+    message: message,
+    type: AppSnackBarType.success,
+    snackDuration: snackDuration,
+  );
+}
+
+void showErrorMessageSnackBar({
+  required BuildContext context,
+  required String message,
+  Duration snackDuration = const Duration(milliseconds: 1500),
+}) {
+  showSnackBar(
+    context: context,
+    message: message,
+    type: AppSnackBarType.error,
+    snackDuration: snackDuration,
+  );
+}
+
+void showErrorSnackBar({
+  required BuildContext context,
+  required Object error,
+  String fallbackMessage = 'Something went wrong. Please try again.',
+  Duration snackDuration = const Duration(milliseconds: 1500),
+}) {
+  showSnackBar(
+    context: context,
+    message: AppErrorMapper.toMessage(error, fallbackMessage: fallbackMessage),
+    type: AppSnackBarType.error,
+    snackDuration: snackDuration,
   );
 }
 

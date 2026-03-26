@@ -1,10 +1,9 @@
-import 'dart:convert';
 import 'dart:typed_data';
-import 'package:http/http.dart' as http;
 import 'package:quiz_master/core/config/backend_config.dart';
+import 'package:quiz_master/core/network/app_http_client.dart';
 
 class AiQuizRemoteDataSource {
-  final http.Client _client;
+  final AppHttpClient _client;
 
   AiQuizRemoteDataSource(this._client);
 
@@ -13,20 +12,11 @@ class AiQuizRemoteDataSource {
     required int numQuestions,
   }) async {
     final uri = Uri.parse(BackendConfig.quizFromText);
-
-    final body = {'text': text, 'num_questions': numQuestions};
-
-    final resp = await _client.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(body),
+    return _client.postJson(
+      uri: uri,
+      body: {'text': text, 'num_questions': numQuestions},
+      serviceName: 'AI service',
     );
-
-    if (resp.statusCode != 200) {
-      throw Exception('Backend error (${resp.statusCode}): ${resp.body}');
-    }
-
-    return jsonDecode(resp.body) as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> generateFromFile({
@@ -36,25 +26,18 @@ class AiQuizRemoteDataSource {
     String? extraInstructions,
   }) async {
     final uri = Uri.parse(BackendConfig.quizFromFile);
-
-    final request = http.MultipartRequest('POST', uri)
-      ..fields['num_questions'] = numQuestions.toString();
+    final fields = <String, String>{'num_questions': numQuestions.toString()};
 
     if (extraInstructions != null && extraInstructions.trim().isNotEmpty) {
-      request.fields['extra_instructions'] = extraInstructions.trim();
+      fields['extra_instructions'] = extraInstructions.trim();
     }
 
-    request.files.add(
-      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+    return _client.postMultipart(
+      uri: uri,
+      bytes: bytes,
+      filename: filename,
+      fields: fields,
+      serviceName: 'AI service',
     );
-
-    final streamed = await _client.send(request);
-    final resp = await http.Response.fromStream(streamed);
-
-    if (resp.statusCode != 200) {
-      throw Exception('Backend error (${resp.statusCode}): ${resp.body}');
-    }
-
-    return jsonDecode(resp.body) as Map<String, dynamic>;
   }
 }
