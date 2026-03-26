@@ -4,17 +4,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../../domain/entities/quiz.dart';
-import '../../domain/repositories/ai_quiz_repository.dart';
+import '../../domain/usecases/ai_quiz_use_cases.dart';
 import 'ai_quiz_event.dart';
 import 'ai_quiz_state.dart';
 
 class AiQuizBloc extends Bloc<AiQuizEvent, AiQuizState> {
-  AiQuizBloc(this._repo) : super(AiQuizState.initial()) {
+  AiQuizBloc(this._useCases) : super(const AiQuizInitial()) {
     on<AiQuizGenerateFromTextRequested>(_onGenerateFromText);
     on<AiQuizGenerateFromFileRequested>(_onGenerateFromFile);
   }
 
-  final AiQuizRepository _repo;
+  final AiQuizUseCases _useCases;
 
   static const _timeout = Duration(seconds: 90); // tune as you like
   static const int _maxFileBytes =
@@ -24,9 +24,9 @@ class AiQuizBloc extends Bloc<AiQuizEvent, AiQuizState> {
     AiQuizGenerateFromTextRequested event,
     Emitter<AiQuizState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, error: null, quiz: null));
+    emit(const AiQuizGenerationInProgress());
     try {
-      final Quiz quiz = await _repo
+      final Quiz quiz = await _useCases
           .generateQuizFromText(
             text: event.text,
             numQuestions: event.numQuestions,
@@ -35,9 +35,9 @@ class AiQuizBloc extends Bloc<AiQuizEvent, AiQuizState> {
           )
           .timeout(_timeout);
 
-      emit(state.copyWith(isLoading: false, quiz: quiz, error: null));
+      emit(AiQuizGenerationSuccess(quiz));
     } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e, quiz: null));
+      emit(AiQuizGenerationFailure(e));
     }
   }
 
@@ -45,7 +45,7 @@ class AiQuizBloc extends Bloc<AiQuizEvent, AiQuizState> {
     AiQuizGenerateFromFileRequested event,
     Emitter<AiQuizState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, error: null, quiz: null));
+    emit(const AiQuizGenerationInProgress());
     try {
       final PlatformFile file = event.file;
 
@@ -64,7 +64,7 @@ class AiQuizBloc extends Bloc<AiQuizEvent, AiQuizState> {
         );
       }
 
-      final Quiz quiz = await _repo
+      final Quiz quiz = await _useCases
           .generateQuizFromFile(
             bytes: bytes,
             filename: file.name,
@@ -75,9 +75,9 @@ class AiQuizBloc extends Bloc<AiQuizEvent, AiQuizState> {
           )
           .timeout(_timeout);
 
-      emit(state.copyWith(isLoading: false, quiz: quiz, error: null));
+      emit(AiQuizGenerationSuccess(quiz));
     } catch (e) {
-      emit(state.copyWith(isLoading: false, error: e, quiz: null));
+      emit(AiQuizGenerationFailure(e));
     }
   }
 }

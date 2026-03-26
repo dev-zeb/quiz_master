@@ -48,12 +48,3 @@ class QuizHistory {
   double get scorePercent =>
       totalQuestions == 0 ? 0.0 : (correctAnswers / totalQuestions) * 100;
 }
-
-// user_profile.dart (for future use)
-class UserProfile {
-  final String userId;
-  final String name;
-  final String email;
-
-  UserProfile({required this.userId, required this.name, required this.email});
-}

@@ -1,28 +1,42 @@
 import 'package:equatable/equatable.dart';
 import '../../domain/entities/quiz.dart';
 
-class AiQuizState extends Equatable {
-  final bool isLoading;
+sealed class AiQuizState extends Equatable {
+  const AiQuizState({this.quiz});
+
   final Quiz? quiz;
-  final Object? error;
-
-  const AiQuizState({
-    required this.isLoading,
-    required this.quiz,
-    required this.error,
-  });
-
-  factory AiQuizState.initial() =>
-      const AiQuizState(isLoading: false, quiz: null, error: null);
-
-  AiQuizState copyWith({bool? isLoading, Quiz? quiz, Object? error}) {
-    return AiQuizState(
-      isLoading: isLoading ?? this.isLoading,
-      quiz: quiz ?? this.quiz,
-      error: error,
-    );
-  }
 
   @override
-  List<Object?> get props => [isLoading, quiz, error];
+  List<Object?> get props => [quiz];
+}
+
+class AiQuizInitial extends AiQuizState {
+  const AiQuizInitial();
+}
+
+class AiQuizGenerationInProgress extends AiQuizState {
+  const AiQuizGenerationInProgress();
+}
+
+class AiQuizGenerationSuccess extends AiQuizState {
+  const AiQuizGenerationSuccess(Quiz generatedQuiz)
+    : super(quiz: generatedQuiz);
+}
+
+class AiQuizGenerationFailure extends AiQuizState {
+  const AiQuizGenerationFailure(this.error);
+
+  final Object error;
+
+  @override
+  List<Object?> get props => [...super.props, error];
+}
+
+extension AiQuizStateX on AiQuizState {
+  bool get isLoading => this is AiQuizGenerationInProgress;
+
+  Object? get errorOrNull {
+    final currentState = this;
+    return currentState is AiQuizGenerationFailure ? currentState.error : null;
+  }
 }

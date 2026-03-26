@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quiz_master/features/auth/domain/entities/app_user.dart';
-import 'package:quiz_master/features/auth/domain/repositories/auth_repository.dart';
+import 'package:quiz_master/features/auth/domain/usecases/auth_use_cases.dart';
 import 'package:quiz_master/features/auth/presentation/bloc/auth_event.dart';
 import 'package:quiz_master/features/auth/presentation/bloc/auth_state.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
-  AuthBloc(this._repo) : super(AuthInitial()) {
+  AuthBloc(this._useCases) : super(AuthInitial()) {
     on<AuthStarted>(_onStarted);
     on<AuthSignInWithGoogleRequested>(_onGoogle);
     on<AuthSignInWithEmailRequested>(_onEmail);
@@ -15,14 +15,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     _registerInternalHandlers();
   }
 
-  final AuthRepository _repo;
+  final AuthUseCases _useCases;
   StreamSubscription<AppUser?>? _sub;
 
   Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
 
     await _sub?.cancel();
-    _sub = _repo.authStateChanges().listen((user) {
+    _sub = _useCases.observeAuthState().listen((user) {
       if (user == null) {
         add(_AuthInternalUnauthed());
       } else {
@@ -37,7 +37,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
-      final user = await _repo.signInWithGoogle();
+      final user = await _useCases.signInWithGoogle();
       if (user == null) {
         emit(AuthUnauthenticated());
       } else {
@@ -45,7 +45,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
     } catch (e) {
       emit(AuthFailure(e));
-      rethrow;
     }
   }
 
@@ -55,7 +54,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
-      final user = await _repo.signInWithEmail(
+      final user = await _useCases.signInWithEmail(
         email: event.email,
         password: event.password,
       );
@@ -66,7 +65,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
     } catch (e) {
       emit(AuthFailure(e));
-      rethrow;
     }
   }
 
@@ -76,7 +74,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
-      final user = await _repo.signUpWithEmail(
+      final user = await _useCases.signUpWithEmail(
         email: event.email,
         password: event.password,
         displayName: event.displayName,
@@ -88,7 +86,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
     } catch (e) {
       emit(AuthFailure(e));
-      rethrow;
     }
   }
 
@@ -98,11 +95,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(AuthLoading());
     try {
-      await _repo.signOut();
+      await _useCases.signOut();
       emit(AuthUnauthenticated());
     } catch (e) {
       emit(AuthFailure(e));
-      rethrow;
     }
   }
 

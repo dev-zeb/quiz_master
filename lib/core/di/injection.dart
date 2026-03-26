@@ -6,10 +6,12 @@ import 'package:http/http.dart' as http;
 import 'package:quiz_master/core/config/strings.dart';
 import 'package:quiz_master/core/config/theme/bloc/theme_bloc.dart';
 import 'package:quiz_master/core/config/theme/theme_prefs.dart';
+import 'package:quiz_master/core/network/app_http_client.dart';
 
 import 'package:quiz_master/features/auth/data/datasources/firebase_auth_data_source.dart';
 import 'package:quiz_master/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:quiz_master/features/auth/domain/repositories/auth_repository.dart';
+import 'package:quiz_master/features/auth/domain/usecases/auth_use_cases.dart';
 import 'package:quiz_master/features/auth/presentation/bloc/auth_bloc.dart';
 
 import 'package:quiz_master/features/quiz/data/datasources/local/quiz_local_data_source.dart';
@@ -21,6 +23,8 @@ import 'package:quiz_master/features/quiz/data/repositories/ai_quiz_repository_i
 import 'package:quiz_master/features/quiz/data/repositories/quiz_repository_impl.dart';
 import 'package:quiz_master/features/quiz/domain/repositories/ai_quiz_repository.dart';
 import 'package:quiz_master/features/quiz/domain/repositories/quiz_repository.dart';
+import 'package:quiz_master/features/quiz/domain/usecases/ai_quiz_use_cases.dart';
+import 'package:quiz_master/features/quiz/domain/usecases/quiz_use_cases.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/quiz_bloc.dart';
 import 'package:quiz_master/features/quiz/presentation/bloc/ai_quiz_bloc.dart';
 
@@ -38,12 +42,18 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton<AuthRepository>(
     () => AuthRepositoryImpl(getIt<FirebaseAuthDataSource>()),
   );
-  getIt.registerFactory<AuthBloc>(() => AuthBloc(getIt<AuthRepository>()));
+  getIt.registerLazySingleton<AuthUseCases>(
+    () => AuthUseCases(getIt<AuthRepository>()),
+  );
+  getIt.registerFactory<AuthBloc>(() => AuthBloc(getIt<AuthUseCases>()));
 
   // ---------- Quiz ----------
   getIt.registerLazySingleton<http.Client>(() => http.Client());
+  getIt.registerLazySingleton<AppHttpClient>(
+    () => AppHttpClient(getIt<http.Client>()),
+  );
   getIt.registerLazySingleton<AiQuizRemoteDataSource>(
-    () => AiQuizRemoteDataSource(getIt<http.Client>()),
+    () => AiQuizRemoteDataSource(getIt<AppHttpClient>()),
   );
 
   // Firestore
@@ -72,19 +82,24 @@ Future<void> configureDependencies() async {
     () => QuizRepositoryImpl(
       getIt<QuizLocalDataSource>(),
       getIt<QuizRemoteDataSource>(),
+      getIt<AuthRepository>(),
     ),
+  );
+  getIt.registerLazySingleton<AiQuizUseCases>(
+    () => AiQuizUseCases(getIt<AiQuizRepository>()),
+  );
+  getIt.registerLazySingleton<QuizUseCases>(
+    () => QuizUseCases(getIt<QuizRepository>()),
   );
 
   // Blocs
   getIt.registerFactory<QuizBloc>(
     () => QuizBloc(
-      quizRepository: getIt<QuizRepository>(),
-      authRepository: getIt<AuthRepository>(),
+      quizUseCases: getIt<QuizUseCases>(),
+      authUseCases: getIt<AuthUseCases>(),
     ),
   );
 
   // AI quiz generation bloc
-  getIt.registerFactory<AiQuizBloc>(
-    () => AiQuizBloc(getIt<AiQuizRepository>()),
-  );
+  getIt.registerFactory<AiQuizBloc>(() => AiQuizBloc(getIt<AiQuizUseCases>()));
 }
