@@ -4,12 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import 'package:quiz_master/core/ui/widgets/custom_app_bar.dart';
 import 'package:quiz_master/core/utils/auth_error_mapper.dart';
-import 'package:quiz_master/core/utils/dialog_utils.dart';
 
 import 'package:quiz_master/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:quiz_master/features/auth/presentation/bloc/auth_event.dart';
 import 'package:quiz_master/features/auth/presentation/bloc/auth_state.dart';
 import 'package:quiz_master/features/auth/presentation/widgets/auth_form_card.dart';
+import 'package:quiz_master/features/auth/presentation/widgets/auth_input_field.dart';
 import 'package:quiz_master/features/auth/presentation/widgets/auth_inline_error_banner.dart';
 
 class SignInScreen extends StatefulWidget {
@@ -25,8 +25,19 @@ class _SignInScreenState extends State<SignInScreen> {
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
   final _formKey = GlobalKey<FormState>();
+  final _emailFieldKey = GlobalKey<FormFieldState<String>>();
+  final _passwordFieldKey = GlobalKey<FormFieldState<String>>();
   bool _obscure = true;
+  bool _emailShouldValidate = false;
+  bool _passwordShouldValidate = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailFocus.addListener(_handleEmailBlurValidation);
+    _passwordFocus.addListener(_handlePasswordBlurValidation);
+  }
 
   @override
   void dispose() {
@@ -43,24 +54,16 @@ class _SignInScreenState extends State<SignInScreen> {
       listenWhen: (previous, current) => previous != current,
       listener: (context, state) {
         if (!mounted) return;
+        if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
 
         if (state is AuthFailure) {
           final msg = mapAuthErrorToMessage(state.error, isSignIn: true);
           setState(() => _error = msg);
-          showErrorSnackBar(
-            context: context,
-            error: state.error,
-            fallbackMessage: 'We could not sign you in. Please try again.',
-          );
         }
 
         if (state is AuthAuthenticated) {
           setState(() => _error = null);
-          if (Navigator.of(context).canPop()) {
-            context.pop();
-          } else {
-            context.go('/');
-          }
+          context.go('/');
         }
       },
       builder: (context, state) {
@@ -90,20 +93,21 @@ class _SignInScreenState extends State<SignInScreen> {
                     'Sign in to sync quizzes, track progress, and continue where you left off.',
                 child: Form(
                   key: _formKey,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TextFormField(
+                      AuthInputField(
+                        fieldKey: _emailFieldKey,
                         controller: _emailController,
                         focusNode: _emailFocus,
                         textInputAction: TextInputAction.next,
                         keyboardType: TextInputType.emailAddress,
                         autofillHints: const [AutofillHints.email],
-                        decoration: const InputDecoration(
-                          labelText: 'Email',
-                          prefixIcon: Icon(Icons.alternate_email),
-                        ),
+                        autovalidateMode: _emailShouldValidate
+                            ? AutovalidateMode.onUserInteraction
+                            : AutovalidateMode.disabled,
+                        label: 'Email',
+                        hintText: 'Enter your email',
                         validator: (v) {
                           final value = v?.trim() ?? '';
                           if (value.isEmpty) return 'Please enter your email';
@@ -114,34 +118,47 @@ class _SignInScreenState extends State<SignInScreen> {
                         },
                         onChanged: (_) {
                           if (_error != null) setState(() => _error = null);
+                          if (_emailShouldValidate) {
+                            _emailFieldKey.currentState?.validate();
+                          }
                         },
                         onFieldSubmitted: (_) =>
                             FocusScope.of(context).requestFocus(_passwordFocus),
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(
+                      AuthInputField(
+                        fieldKey: _passwordFieldKey,
                         controller: _passwordController,
                         focusNode: _passwordFocus,
                         obscureText: _obscure,
                         textInputAction: TextInputAction.done,
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            onPressed: () =>
-                                setState(() => _obscure = !_obscure),
-                            icon: Icon(
-                              _obscure
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
-                            ),
+                        autovalidateMode: _passwordShouldValidate
+                            ? AutovalidateMode.onUserInteraction
+                            : AutovalidateMode.disabled,
+                        label: 'Password',
+                        hintText: 'Enter your password',
+                        suffixIcon: IconButton(
+                          splashRadius: 18,
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                          icon: Icon(
+                            _obscure ? Icons.visibility : Icons.visibility_off,
                           ),
                         ),
-                        validator: (v) => (v ?? '').length < 6
-                            ? 'Password must be at least 6 characters'
-                            : null,
+                        validator: (v) {
+                          final value = v ?? '';
+                          if (value.isEmpty) {
+                            return 'Please enter your password';
+                          }
+                          if (value.length < 6) {
+                            return 'Password must be at least 6 characters';
+                          }
+                          return null;
+                        },
                         onChanged: (_) {
                           if (_error != null) setState(() => _error = null);
+                          if (_passwordShouldValidate) {
+                            _passwordFieldKey.currentState?.validate();
+                          }
                         },
                         onFieldSubmitted: (_) => _signInWithEmail(),
                       ),
@@ -194,19 +211,40 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   void _signInWithEmail() {
+    setState(() {
+      _emailShouldValidate = true;
+      _passwordShouldValidate = true;
+    });
+
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _error = null);
     context.read<AuthBloc>().add(
-      AuthSignInWithEmailRequested(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      ),
-    );
+          AuthSignInWithEmailRequested(
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+          ),
+        );
   }
 
   void _signInWithGoogle() {
     setState(() => _error = null);
     context.read<AuthBloc>().add(AuthSignInWithGoogleRequested());
+  }
+
+  void _handleEmailBlurValidation() {
+    if (_emailFocus.hasFocus || _emailController.text.trim().isEmpty) return;
+    if (!_emailShouldValidate && mounted) {
+      setState(() => _emailShouldValidate = true);
+    }
+    _emailFieldKey.currentState?.validate();
+  }
+
+  void _handlePasswordBlurValidation() {
+    if (_passwordFocus.hasFocus || _passwordController.text.isEmpty) return;
+    if (!_passwordShouldValidate && mounted) {
+      setState(() => _passwordShouldValidate = true);
+    }
+    _passwordFieldKey.currentState?.validate();
   }
 }

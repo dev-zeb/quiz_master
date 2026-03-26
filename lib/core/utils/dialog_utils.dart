@@ -14,6 +14,9 @@ void showSnackBar({
   Duration snackDuration = const Duration(milliseconds: 1500),
 }) {
   final colorScheme = Theme.of(context).colorScheme;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+
+  if (messenger == null) return;
 
   switch (type) {
     case AppSnackBarType.info:
@@ -30,20 +33,22 @@ void showSnackBar({
       break;
   }
 
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: backgroundColor,
-      closeIconColor: textColor,
-      content: Text(
-        message,
-        style: TextStyle(color: textColor, fontWeight: FontWeight.w500),
+  messenger
+    ..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: backgroundColor,
+        closeIconColor: textColor,
+        content: Text(
+          message,
+          style: TextStyle(color: textColor, fontWeight: FontWeight.w500),
+        ),
+        duration: snackDuration,
+        margin: EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+        showCloseIcon: true,
       ),
-      duration: snackDuration,
-      margin: EdgeInsets.symmetric(horizontal: 20, vertical: 40),
-      showCloseIcon: true,
-    ),
-  );
+    );
 }
 
 void showInfoSnackBar({
