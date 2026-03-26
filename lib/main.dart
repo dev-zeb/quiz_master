@@ -56,6 +56,7 @@ class _QuizMasterAppState extends State<QuizMasterApp> {
 
     _authStateSubscription = _authBloc.stream.listen((state) {
       if (state is AuthAuthenticated) {
+        _quizBloc.add(QuizReloadRequested());
         _quizBloc.add(QuizSyncRequested(state.user.id));
       } else if (state is AuthUnauthenticated) {
         _quizBloc.add(QuizReloadRequested());
