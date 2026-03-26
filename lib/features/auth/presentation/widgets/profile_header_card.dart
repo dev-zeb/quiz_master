@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:quiz_master/features/auth/domain/entities/app_user.dart';
-import 'package:quiz_master/features/auth/presentation/data/quiz_stats.dart';
+import 'package:quiz_master/features/auth/presentation/view_models/quiz_stats.dart';
 
 class ProfileHeaderCard extends StatelessWidget {
   const ProfileHeaderCard({

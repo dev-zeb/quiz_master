@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -12,6 +14,8 @@ import 'core/di/injection.dart';
 import 'core/firebase/firebase_initializer.dart';
 import 'core/router/app_router.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/auth/presentation/bloc/auth_event.dart';
+import 'features/auth/presentation/bloc/auth_state.dart';
 import 'features/quiz/presentation/bloc/quiz_bloc.dart';
 import 'features/quiz/presentation/bloc/quiz_event.dart';
 
@@ -39,15 +43,24 @@ class _QuizMasterAppState extends State<QuizMasterApp> {
   late final ThemeBloc _themeBloc;
   late final QuizBloc _quizBloc;
   late final GoRouter _router;
+  StreamSubscription<AuthState>? _authStateSubscription;
 
   @override
   void initState() {
     super.initState();
 
     // Create blocs once (important so router & UI don’t end up with different instances)
-    _authBloc = getIt<AuthBloc>();
+    _authBloc = getIt<AuthBloc>()..add(AuthStarted());
     _themeBloc = getIt<ThemeBloc>()..add(ThemeBootstrapped());
     _quizBloc = getIt<QuizBloc>()..add(QuizBootstrapped());
+
+    _authStateSubscription = _authBloc.stream.listen((state) {
+      if (state is AuthAuthenticated) {
+        _quizBloc.add(QuizSyncRequested(state.user.id));
+      } else if (state is AuthUnauthenticated) {
+        _quizBloc.add(QuizReloadRequested());
+      }
+    });
 
     // Create router once (critical: DO NOT recreate GoRouter on theme rebuilds)
     _router = createAppRouter(_authBloc);
@@ -55,6 +68,7 @@ class _QuizMasterAppState extends State<QuizMasterApp> {
 
   @override
   void dispose() {
+    _authStateSubscription?.cancel();
     _authBloc.close();
     _themeBloc.close();
     _quizBloc.close();

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:quiz_master/core/ui/screens/settings_page.dart';
 import 'package:quiz_master/core/ui/screens/start_screen.dart';
@@ -24,6 +25,10 @@ GoRouter createAppRouter(AuthBloc authBloc) {
     refreshListenable: GoRouterRefreshStream(authBloc.stream),
     redirect: (context, state) {
       final authState = authBloc.state;
+      final isAuthBootstrapping =
+          authState is AuthInitial || authState is AuthLoading;
+
+      if (isAuthBootstrapping) return null;
 
       final isSignedIn = authState is AuthAuthenticated;
       final isAuthRoute =
@@ -70,7 +75,12 @@ GoRouter createAppRouter(AuthBloc authBloc) {
           GoRoute(
             path: 'history/detail',
             builder: (context, state) {
-              final history = state.extra as QuizHistory;
+              final history = state.extra;
+              if (history is! QuizHistory) {
+                return const _RouteDataErrorScreen(
+                  message: 'The selected quiz history could not be loaded.',
+                );
+              }
               return QuizHistoryDetail(quizHistory: history);
             },
           ),
@@ -81,21 +91,37 @@ GoRouter createAppRouter(AuthBloc authBloc) {
           GoRoute(
             path: 'editor',
             builder: (context, state) {
-              final quiz = state.extra; // Quiz?
-              return QuizEditorScreen(quiz: quiz as dynamic);
+              final extra = state.extra;
+              if (extra != null && extra is! Quiz) {
+                return const _RouteDataErrorScreen(
+                  message:
+                      'The requested quiz could not be opened in the editor.',
+                );
+              }
+              return QuizEditorScreen(quiz: extra as Quiz?);
             },
           ),
           GoRoute(
             path: 'play',
             builder: (context, state) {
-              final quiz = state.extra as Quiz;
+              final quiz = state.extra;
+              if (quiz is! Quiz) {
+                return const _RouteDataErrorScreen(
+                  message: 'The selected quiz could not be loaded.',
+                );
+              }
               return QuizPlayScreen(quiz: quiz);
             },
           ),
           GoRoute(
             path: 'result',
             builder: (context, state) {
-              final history = state.extra as QuizHistory;
+              final history = state.extra;
+              if (history is! QuizHistory) {
+                return const _RouteDataErrorScreen(
+                  message: 'This quiz result is no longer available.',
+                );
+              }
               return QuizResultScreen(quizHistory: history);
             },
           ),
@@ -103,4 +129,45 @@ GoRouter createAppRouter(AuthBloc authBloc) {
       ),
     ],
   );
+}
+
+class _RouteDataErrorScreen extends StatelessWidget {
+  const _RouteDataErrorScreen({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Navigation issue')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.info_outline_rounded,
+                size: 44,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colorScheme.primary, fontSize: 16),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => context.go('/'),
+                child: const Text('Go home'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

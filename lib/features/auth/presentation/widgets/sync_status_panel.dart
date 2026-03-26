@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:quiz_master/features/auth/presentation/data/quiz_stats.dart';
+import 'package:quiz_master/features/auth/presentation/view_models/quiz_stats.dart';
 import 'package:quiz_master/features/auth/presentation/widgets/status_info_chip.dart';
 
 class SyncStatusPanel extends StatelessWidget {

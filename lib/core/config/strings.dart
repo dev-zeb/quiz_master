@@ -6,8 +6,8 @@ class AppStrings {
   static const String quizzesPageTitle = 'Quizzes';
   static const String addNewQuizPageTitle = 'Add New Quiz';
   static const String updateQuizPageTitle = 'Update Quiz';
-  static const String settingPageTitle = 'Update Quiz';
-  static const String quizResultPageTitle = 'Update Quiz';
+  static const String settingPageTitle = 'Settings';
+  static const String quizResultPageTitle = 'Quiz Result';
 
   // CTA strings
   static const String quizTitle = 'Quiz Title';
