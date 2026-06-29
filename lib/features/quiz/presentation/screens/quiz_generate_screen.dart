@@ -602,7 +602,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
 
   Future<void> _pickFile() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFiles(
         allowMultiple: false,
         withData: true,
         type: FileType.custom,

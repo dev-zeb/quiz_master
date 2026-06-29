@@ -10,11 +10,17 @@ class FirebaseAuthDataSource {
     FirebaseAuth? firebaseAuth,
     GoogleSignIn? googleSignIn,
   })  : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-        _googleSignIn = googleSignIn ?? GoogleSignIn();
+        _googleSignIn = googleSignIn ?? GoogleSignIn.instance;
 
   Stream<User?> authStateChanges() => _firebaseAuth.authStateChanges();
 
   User? get currentUser => _firebaseAuth.currentUser;
+
+  Future<void> init() async {
+    if (!kIsWeb) {
+      await _googleSignIn.initialize();
+    }
+  }
 
   Future<UserCredential> signInWithEmail({
     required String email,
@@ -35,40 +41,46 @@ class FirebaseAuthDataSource {
       email: email,
       password: password,
     );
+
     if (displayName != null && displayName.isNotEmpty) {
       await credential.user?.updateDisplayName(displayName);
     }
+
     return credential;
   }
 
-  /// Google sign-in works on mobile + web
   Future<UserCredential> signInWithGoogle() async {
     if (kIsWeb) {
       final provider = GoogleAuthProvider();
       return _firebaseAuth.signInWithPopup(provider);
-    } else {
-      final googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) {
+    }
+
+    try {
+      final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
+
+      final googleAuth = googleUser.authentication;
+
+      final credential = GoogleAuthProvider.credential(
+        idToken: googleAuth.idToken,
+      );
+
+      return _firebaseAuth.signInWithCredential(credential);
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
         throw FirebaseAuthException(
           code: 'ABORTED_BY_USER',
           message: 'Sign in aborted by user',
         );
       }
-
-      final googleAuth = await googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(
-        idToken: googleAuth.idToken,
-        accessToken: googleAuth.accessToken,
-      );
-
-      return _firebaseAuth.signInWithCredential(credential);
+      rethrow;
     }
   }
 
   Future<void> signOut() async {
-    await Future.wait([
-      _firebaseAuth.signOut(),
-      _googleSignIn.signOut(),
-    ]);
+    await _firebaseAuth.signOut();
+
+    if (!kIsWeb) {
+      await _googleSignIn.signOut();
+    }
   }
 }

@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "D:/Flutter-Projects/quiz_master/windows/flutter"
+    "cmake.sourceDirectory": "D:/Flutter-Projects/quiz_master/windows/flutter",
+    "java.configuration.updateBuildConfiguration": "interactive"
 }
