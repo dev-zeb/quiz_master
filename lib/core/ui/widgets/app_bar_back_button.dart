@@ -1,28 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class AppBarBackButton extends StatelessWidget {
-  const AppBarBackButton({super.key});
+  final VoidCallback? onPressed;
+  final String tooltip;
+
+  const AppBarBackButton({super.key, this.onPressed, this.tooltip = 'Back'});
 
   @override
   Widget build(BuildContext context) {
+    final canPop = context.canPop();
+
+    if (!canPop && onPressed == null) {
+      return const SizedBox.shrink();
+    }
+
     final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10),
+      padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
       child: Material(
-        color: colorScheme.primary,
-        borderRadius: BorderRadius.circular(12.0),
+        color: colorScheme.primary.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          child: Padding(
-            padding: EdgeInsets.only(left: 6),
-            child: Icon(
-              Icons.arrow_back_ios,
-              color: colorScheme.onPrimary,
-              size: 20,
+          onTap: onPressed ?? context.pop,
+          child: Semantics(
+            button: true,
+            label: tooltip,
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Icon(
+                Icons.arrow_back_rounded,
+                color: colorScheme.primary,
+                size: 22,
+              ),
             ),
           ),
-          onTap: () => Navigator.pop(context),
         ),
       ),
     );

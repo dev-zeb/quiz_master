@@ -30,11 +30,11 @@ class QuizHistoryScreen extends StatelessWidget {
           if (sortedHistory.isEmpty) {
             return EmptyListWidget(
               iconData: Icons.history_toggle_off_rounded,
-              title: "No Quiz History Yet",
+              title: 'No Quiz History Yet',
               description:
-                  "Start playing quizzes and your history will appear here.",
+                  'Start playing quizzes and your history will appear here.',
               buttonIcon: Icons.play_arrow,
-              buttonText: "Play a Quiz",
+              buttonText: 'Play a Quiz',
               buttonTap: () => context.go('/quizzes'),
             );
           }

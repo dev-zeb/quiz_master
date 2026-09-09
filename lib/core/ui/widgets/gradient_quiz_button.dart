@@ -1,118 +1,65 @@
 import 'package:flutter/material.dart';
+import 'package:quiz_master/core/theme/app_shadows.dart';
+import 'package:quiz_master/core/theme/app_theme_extensions.dart';
 
 class GradientQuizButton extends StatelessWidget {
   final VoidCallback onTap;
-  final List<Color> gradientColors;
   final double size;
   final double iconSize;
-  final List<BoxShadow>? customShadow;
+  final bool usePurpleAccent;
 
   const GradientQuizButton({
     super.key,
     required this.onTap,
-    this.gradientColors = const [
-      Color(0xFF667EEA),
-      Color(0xFF764BA2),
-    ],
     this.size = 56,
-    this.iconSize = 32,
-    this.customShadow,
+    this.iconSize = 28,
+    this.usePurpleAccent = false,
   });
 
-  // Predefined gradient themes
   factory GradientQuizButton.aiPurple({required VoidCallback onTap}) {
-    return GradientQuizButton(
-      onTap: onTap,
-      gradientColors: const [
-        Color(0xFF667EEA),
-        Color(0xFF764BA2),
-      ],
-      customShadow: [
-        BoxShadow(
-          color: Colors.purple.withValues(alpha: 0.4),
-          blurRadius: 15,
-          offset: const Offset(0, 6),
-        ),
-      ],
-    );
+    return GradientQuizButton(onTap: onTap, usePurpleAccent: true);
   }
 
   factory GradientQuizButton.aiBlue({required VoidCallback onTap}) {
-    return GradientQuizButton(
-      onTap: onTap,
-      gradientColors: const [
-        Color(0xFF4FACFE),
-        Color(0xFF00F2FE),
-      ],
-      customShadow: [
-        BoxShadow(
-          color: Colors.blue.withValues(alpha: 0.4),
-          blurRadius: 15,
-          offset: const Offset(0, 6),
-        ),
-      ],
-    );
+    return GradientQuizButton(onTap: onTap);
   }
 
   factory GradientQuizButton.aiNeon({required VoidCallback onTap}) {
-    return GradientQuizButton(
-      onTap: onTap,
-      gradientColors: const [
-        Color(0xFFA8FF78),
-        Color(0xFF78FFD6),
-      ],
-      customShadow: [
-        BoxShadow(
-          color: Colors.green.withValues(alpha: 0.4),
-          blurRadius: 15,
-          offset: const Offset(0, 6),
-          spreadRadius: 2,
-        ),
-      ],
-    );
+    return GradientQuizButton(onTap: onTap);
   }
 
   @override
   Widget build(BuildContext context) {
+    final gradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: usePurpleAccent
+          ? <Color>[
+              context.appColors.surfaceStrong,
+              context.appColors.accentPurple,
+            ]
+          : <Color>[context.colors.primary, context.colors.secondary],
+    );
+
     return Tooltip(
       message: 'Generate with AI',
-      child: Container(
-        width: size,
-        height: size,
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: gradientColors,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(size / 2),
-          boxShadow: customShadow ??
-              [
-                BoxShadow(
-                  color: gradientColors.first.withValues(alpha: 0.4),
-                  blurRadius: 15,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+          shape: BoxShape.circle,
+          gradient: gradient,
+          boxShadow: AppShadows.glow(color: context.colors.primary),
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(size / 2),
+          shape: const CircleBorder(),
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(size / 2),
-            splashColor: Colors.white.withValues(alpha: 0.3),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(size / 2),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.5),
-                  width: 2,
-                ),
-              ),
+            customBorder: const CircleBorder(),
+            child: SizedBox.square(
+              dimension: size,
               child: Icon(
-                Icons.auto_awesome,
-                color: Colors.white,
+                Icons.auto_awesome_rounded,
+                color: context.colors.onPrimary,
                 size: iconSize,
               ),
             ),

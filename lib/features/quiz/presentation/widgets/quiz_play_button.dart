@@ -19,30 +19,23 @@ class QuizPlayButton extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Material(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(6),
       color: colorScheme.primary,
       child: InkWell(
         onTap: onTap,
         child: Container(
+          width: 120,
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               isIconFirst
                   ? iconWidget
-                  : Text(
-                      text,
-                      style: TextStyle(
-                        color: colorScheme.onPrimary,
-                      ),
-                    ),
+                  : Text(text, style: TextStyle(color: colorScheme.onPrimary)),
               SizedBox(width: 8),
               isIconFirst
-                  ? Text(
-                      text,
-                      style: TextStyle(
-                        color: colorScheme.onPrimary,
-                      ),
-                    )
+                  ? Text(text, style: TextStyle(color: colorScheme.onPrimary))
                   : iconWidget,
             ],
           ),

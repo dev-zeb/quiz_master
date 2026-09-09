@@ -19,7 +19,7 @@ class QuizHistoryModel {
   final List<QuestionModel> questions;
 
   @HiveField(4)
-  final List<String?> selectedAnswers;
+  final List<dynamic> selectedAnswers;
 
   @HiveField(5)
   final DateTime playedAt;
@@ -33,6 +33,12 @@ class QuizHistoryModel {
   @HiveField(8)
   final String? userId;
 
+  @HiveField(9)
+  final int xpEarned;
+
+  @HiveField(10)
+  final int attemptCount;
+
   QuizHistoryModel({
     required this.id,
     required this.quizId,
@@ -43,6 +49,8 @@ class QuizHistoryModel {
     required this.elapsedTimeSeconds,
     required this.totalDurationSeconds,
     required this.userId,
+    this.xpEarned = 0,
+    this.attemptCount = 1,
   });
 
   // Convert from domain entity to data model
@@ -59,6 +67,8 @@ class QuizHistoryModel {
       elapsedTimeSeconds: quizHistory.elapsedTimeSeconds,
       totalDurationSeconds: quizHistory.totalDurationSeconds,
       userId: quizHistory.userId,
+      xpEarned: quizHistory.xpEarned,
+      attemptCount: quizHistory.attemptCount,
     );
   }
 
@@ -68,12 +78,28 @@ class QuizHistoryModel {
       id: id,
       quizId: quizId,
       quizTitle: quizTitle,
-      selectedAnswers: selectedAnswers,
+      selectedAnswers: _normalizeSelectedAnswers(selectedAnswers),
       questions: questions.map((question) => question.toEntity()).toList(),
       playedAt: playedAt,
       elapsedTimeSeconds: elapsedTimeSeconds,
       totalDurationSeconds: totalDurationSeconds,
+      xpEarned: xpEarned,
+      attemptCount: attemptCount,
       userId: userId,
     );
+  }
+
+  List<List<String>> _normalizeSelectedAnswers(List<dynamic> values) {
+    return values.map((value) {
+      if (value == null) return <String>[];
+      if (value is String) return value.trim().isEmpty ? <String>[] : [value];
+      if (value is List) {
+        return value
+            .whereType<String>()
+            .where((answer) => answer.trim().isNotEmpty)
+            .toList();
+      }
+      return <String>[];
+    }).toList();
   }
 }

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:quiz_master/core/config/strings.dart';
+import 'package:quiz_master/features/quiz/presentation/constants/quiz_strings.dart';
 
 import 'quiz_text_field.dart';
 
@@ -35,21 +35,21 @@ class QuestionOptionItem extends StatelessWidget {
           Radio<int>(
             value: radioButtonValue,
             groupValue: selectedAnswerIndex,
-            fillColor: WidgetStateProperty.resolveWith<Color>(
-              (Set<WidgetState> states) {
-                if (states.contains(WidgetState.selected)) {
-                  return colorScheme.primary;
-                }
-                return colorScheme.primary.withValues(alpha: 0.6);
-              },
-            ),
+            fillColor: WidgetStateProperty.resolveWith<Color>((
+              Set<WidgetState> states,
+            ) {
+              if (states.contains(WidgetState.selected)) {
+                return colorScheme.primary;
+              }
+              return colorScheme.primary.withValues(alpha: 0.6);
+            }),
             onChanged: onRadioButtonTap,
           ),
           Expanded(
             child: Form(
               key: optionFormKey,
               child: QuizTextField(
-                hintText: '${AppStrings.option} ${radioButtonValue + 1}',
+                hintText: '${QuizStrings.option} ${radioButtonValue + 1}',
                 textEditingController: optionTextController,
                 onChanged: (_) {
                   if (optionFormKey.currentState != null) {

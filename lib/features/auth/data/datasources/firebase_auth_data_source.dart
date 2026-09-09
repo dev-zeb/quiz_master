@@ -2,37 +2,57 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 
-class FirebaseAuthDataSource {
+/// Provider boundary for Firebase operations. Firebase types stay inside data.
+abstract interface class AuthRemoteDataSource {
+  Stream<User?> get authStateChanges;
+  User? get currentUser;
+  Future<void> initialize();
+  Future<User> signIn({required String email, required String password});
+  Future<User> signUp({
+    required String email,
+    required String password,
+    String? displayName,
+  });
+  Future<User> signInWithGoogle();
+  Future<void> signOut();
+  Future<void> sendPasswordResetEmail({required String email});
+  Future<void> sendEmailVerification();
+  Future<void> reloadCurrentUser();
+}
+
+final class FirebaseAuthRemoteDataSource implements AuthRemoteDataSource {
+  FirebaseAuthRemoteDataSource(this._firebaseAuth, this._googleSignIn);
+
   final FirebaseAuth _firebaseAuth;
   final GoogleSignIn _googleSignIn;
+  bool _googleInitialized = false;
 
-  FirebaseAuthDataSource({
-    FirebaseAuth? firebaseAuth,
-    GoogleSignIn? googleSignIn,
-  })  : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-        _googleSignIn = googleSignIn ?? GoogleSignIn.instance;
+  @override
+  Stream<User?> get authStateChanges => _firebaseAuth.userChanges();
 
-  Stream<User?> authStateChanges() => _firebaseAuth.authStateChanges();
-
+  @override
   User? get currentUser => _firebaseAuth.currentUser;
 
-  Future<void> init() async {
-    if (!kIsWeb) {
+  @override
+  Future<void> initialize() async {
+    if (!kIsWeb && !_googleInitialized) {
       await _googleSignIn.initialize();
+      _googleInitialized = true;
     }
   }
 
-  Future<UserCredential> signInWithEmail({
-    required String email,
-    required String password,
-  }) {
-    return _firebaseAuth.signInWithEmailAndPassword(
-      email: email,
-      password: password,
+  @override
+  Future<User> signIn({required String email, required String password}) async {
+    return _requireUser(
+      await _firebaseAuth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      ),
     );
   }
 
-  Future<UserCredential> signUpWithEmail({
+  @override
+  Future<User> signUp({
     required String email,
     required String password,
     String? displayName,
@@ -41,46 +61,65 @@ class FirebaseAuthDataSource {
       email: email,
       password: password,
     );
-
-    if (displayName != null && displayName.isNotEmpty) {
-      await credential.user?.updateDisplayName(displayName);
+    final user = _requireUser(credential);
+    final trimmedName = displayName?.trim();
+    if (trimmedName != null && trimmedName.isNotEmpty) {
+      await user.updateDisplayName(trimmedName);
+      await user.reload();
+      return _firebaseAuth.currentUser ?? user;
     }
-
-    return credential;
+    return user;
   }
 
-  Future<UserCredential> signInWithGoogle() async {
+  @override
+  Future<User> signInWithGoogle() async {
     if (kIsWeb) {
-      final provider = GoogleAuthProvider();
-      return _firebaseAuth.signInWithPopup(provider);
-    }
-
-    try {
-      final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
-
-      final googleAuth = googleUser.authentication;
-
-      final credential = GoogleAuthProvider.credential(
-        idToken: googleAuth.idToken,
+      return _requireUser(
+        await _firebaseAuth.signInWithPopup(GoogleAuthProvider()),
       );
-
-      return _firebaseAuth.signInWithCredential(credential);
-    } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) {
-        throw FirebaseAuthException(
-          code: 'ABORTED_BY_USER',
-          message: 'Sign in aborted by user',
-        );
-      }
-      rethrow;
     }
+    await initialize();
+    final googleUser = await _googleSignIn.authenticate();
+    final googleAuth = googleUser.authentication;
+    return _requireUser(
+      await _firebaseAuth.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: googleAuth.idToken),
+      ),
+    );
   }
 
+  @override
   Future<void> signOut() async {
     await _firebaseAuth.signOut();
+    if (!kIsWeb) await _googleSignIn.signOut();
+  }
 
-    if (!kIsWeb) {
-      await _googleSignIn.signOut();
+  @override
+  Future<void> sendPasswordResetEmail({required String email}) {
+    return _firebaseAuth.sendPasswordResetEmail(email: email);
+  }
+
+  @override
+  Future<void> sendEmailVerification() async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(code: 'no-current-user');
     }
+    await user.sendEmailVerification();
+  }
+
+  @override
+  Future<void> reloadCurrentUser() async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(code: 'no-current-user');
+    }
+    await user.reload();
+  }
+
+  User _requireUser(UserCredential credential) {
+    final user = credential.user;
+    if (user == null) throw FirebaseAuthException(code: 'missing-user');
+    return user;
   }
 }

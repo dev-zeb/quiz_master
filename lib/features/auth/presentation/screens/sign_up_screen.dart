@@ -1,12 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-
+import 'package:quiz_master/core/ui/widgets/app_backgrounds.dart';
+import 'package:quiz_master/core/theme/app_radius.dart';
 import 'package:quiz_master/core/ui/widgets/custom_app_bar.dart';
-import 'package:quiz_master/core/utils/auth_error_mapper.dart';
-
-import 'package:quiz_master/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:quiz_master/features/auth/presentation/bloc/auth_event.dart';
+import 'package:quiz_master/core/utils/validation_utils.dart';
+import 'package:quiz_master/features/auth/presentation/sign_up/cubit/sign_up_cubit.dart';
+import 'package:quiz_master/features/auth/presentation/sign_up/cubit/sign_up_state.dart';
+import 'package:quiz_master/features/auth/presentation/constants/auth_strings.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -21,10 +23,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  bool _isSubmitting = false;
+
   bool _obscure = true;
   bool _obscureConfirm = true;
-  String? _error;
 
   @override
   void dispose() {
@@ -37,173 +38,203 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: customAppBar(
-        context: context,
-        title: 'Sign up',
-        hasBackButton: true,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        children: [
-          if (_error != null) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: cs.errorContainer,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: cs.error.withValues(alpha: .3)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.error_outline, color: cs.onErrorContainer),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(_error!,
-                        style: TextStyle(color: cs.onErrorContainer)),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.close, color: cs.onErrorContainer),
-                    onPressed: () => setState(() => _error = null),
+    return BlocBuilder<SignUpCubit, SignUpState>(
+      builder: (context, state) {
+        final isSubmitting = state is SignUpSubmitting;
+        final error = state is SignUpFailure ? state.failure.message : null;
+        return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          appBar: customAppBar(
+            context: context,
+            title: AuthStrings.signUp,
+            hasBackButton: true,
+          ),
+          body: AppHubBackground(
+            child: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                children: <Widget>[
+                  if (error != null) ...<Widget>[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: scheme.errorContainer,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        border: Border.all(
+                          color: scheme.error.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.error_outline_rounded,
+                            color: scheme.onErrorContainer,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              error,
+                              style: TextStyle(color: scheme.onErrorContainer),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  Card(
+                    elevation: 0,
+                    color: scheme.surfaceContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Form(
+                        key: _formKey,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Text(
+                              'Create your account',
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              controller: _nameController,
+                              textCapitalization: TextCapitalization.words,
+                              autofillHints: const <String>[AutofillHints.name],
+                              decoration: const InputDecoration(
+                                labelText: 'Display name (optional)',
+                                prefixIcon: Icon(Icons.person_outline_rounded),
+                              ),
+                              validator: (value) {
+                                final name = value?.trim() ?? '';
+                                if (name.length > 60) {
+                                  return 'Display name must be 60 characters or less.';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              autofillHints: const <String>[
+                                AutofillHints.email,
+                              ],
+                              decoration: const InputDecoration(
+                                labelText: AuthStrings.email,
+                                prefixIcon: Icon(Icons.alternate_email_rounded),
+                              ),
+                              validator: ValidationUtils.email,
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscure,
+                              autofillHints: const <String>[
+                                AutofillHints.newPassword,
+                              ],
+                              decoration: InputDecoration(
+                                labelText: AuthStrings.password,
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                ),
+                                suffixIcon: IconButton(
+                                  onPressed: () {
+                                    setState(() => _obscure = !_obscure);
+                                  },
+                                  icon: Icon(
+                                    _obscure
+                                        ? Icons.visibility_rounded
+                                        : Icons.visibility_off_rounded,
+                                  ),
+                                ),
+                              ),
+                              validator: (value) => ValidationUtils.password(
+                                value,
+                                minimumLength: 6,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _confirmController,
+                              obscureText: _obscureConfirm,
+                              autofillHints: const <String>[
+                                AutofillHints.newPassword,
+                              ],
+                              decoration: InputDecoration(
+                                labelText: 'Confirm password',
+                                prefixIcon: const Icon(
+                                  Icons.lock_person_outlined,
+                                ),
+                                suffixIcon: IconButton(
+                                  onPressed: () {
+                                    setState(
+                                      () => _obscureConfirm = !_obscureConfirm,
+                                    );
+                                  },
+                                  icon: Icon(
+                                    _obscureConfirm
+                                        ? Icons.visibility_rounded
+                                        : Icons.visibility_off_rounded,
+                                  ),
+                                ),
+                              ),
+                              validator: (value) {
+                                if ((value ?? '') != _passwordController.text) {
+                                  return 'Passwords do not match';
+                                }
+                                return null;
+                              },
+                              onFieldSubmitted: (_) {
+                                _signUp();
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            FilledButton(
+                              onPressed: isSubmitting ? null : _signUp,
+                              child: isSubmitting
+                                  ? const SizedBox.square(
+                                      dimension: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Text('Create account'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-          ],
-          Card(
-            elevation: 2,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Form(
-                key: _formKey,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Create your account',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: cs.primary,
-                          ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _nameController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Display name (optional)',
-                        prefixIcon: Icon(Icons.person_outline),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: Icon(Icons.alternate_email),
-                      ),
-                      validator: (v) {
-                        final value = v?.trim() ?? '';
-                        if (value.isEmpty) return 'Please enter your email';
-                        if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-                          return 'Enter a valid email';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscure,
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(() => _obscure = !_obscure),
-                          icon: Icon(_obscure
-                              ? Icons.visibility
-                              : Icons.visibility_off),
-                        ),
-                      ),
-                      validator: (v) => (v ?? '').length < 6
-                          ? 'Password must be at least 6 characters'
-                          : null,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _confirmController,
-                      obscureText: _obscureConfirm,
-                      decoration: InputDecoration(
-                        labelText: 'Confirm password',
-                        prefixIcon: const Icon(Icons.lock_person_outlined),
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(
-                              () => _obscureConfirm = !_obscureConfirm),
-                          icon: Icon(_obscureConfirm
-                              ? Icons.visibility
-                              : Icons.visibility_off),
-                        ),
-                      ),
-                      validator: (v) => (v ?? '') != _passwordController.text
-                          ? 'Passwords do not match'
-                          : null,
-                      onFieldSubmitted: (_) => _signUp(),
-                    ),
-                    const SizedBox(height: 10),
-                    FilledButton(
-                      onPressed: _isSubmitting ? null : _signUp,
-                      child: _isSubmitting
-                          ? SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: cs.onPrimary),
-                            )
-                          : const Text('Create account'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Future<void> _signUp() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _isSubmitting = true;
-      _error = null;
-    });
-
-    try {
-      context.read<AuthBloc>().add(
-            AuthSignUpWithEmailRequested(
-              email: _emailController.text.trim(),
-              password: _passwordController.text,
-              displayName: _nameController.text.trim().isEmpty
-                  ? null
-                  : _nameController.text.trim(),
-            ),
-          );
-      if (!mounted) return;
-      context.pop();
-    } catch (e) {
-      if (!mounted) return;
-      final msg = mapAuthErrorToMessage(e, isSignIn: false);
-      setState(() => _error = msg);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+  void _signUp() {
+    if (!_formKey.currentState!.validate()) {
+      return;
     }
+
+    unawaited(
+      context.read<SignUpCubit>().submit(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        displayName: _nameController.text.trim().isEmpty
+            ? null
+            : _nameController.text.trim(),
+      ),
+    );
   }
 }

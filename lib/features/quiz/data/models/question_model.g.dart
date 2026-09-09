@@ -20,19 +20,25 @@ class QuestionModelAdapter extends TypeAdapter<QuestionModel> {
       id: fields[0] as String,
       text: fields[1] as String,
       answers: (fields[2] as List).cast<String>(),
+      type: fields[3] as String?,
+      correctAnswers: (fields[4] as List?)?.cast<String>(),
     );
   }
 
   @override
   void write(BinaryWriter writer, QuestionModel obj) {
     writer
-      ..writeByte(3)
+      ..writeByte(5)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
       ..write(obj.text)
       ..writeByte(2)
-      ..write(obj.answers);
+      ..write(obj.answers)
+      ..writeByte(3)
+      ..write(obj.type)
+      ..writeByte(4)
+      ..write(obj.correctAnswers);
   }
 
   @override

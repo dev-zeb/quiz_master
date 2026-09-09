@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:quiz_master/core/ui/widgets/app_primary_button.dart';
 
+@Deprecated('Use AppPrimaryButton or AppSecondaryButton for new code.')
 class CircularBorderedButton extends StatelessWidget {
   final String text;
   final IconData icon;
@@ -18,40 +20,14 @@ class CircularBorderedButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final width = MediaQuery.of(context).size.width;
-
-    return Material(
-      borderRadius: BorderRadius.circular(12),
-      color: colorScheme.primary,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          width: width * buttonWidthRatio,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  color: colorScheme.onPrimary,
-                  size: 24,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  text,
-                  style: TextStyle(
-                    color: colorScheme.onPrimary,
-                    fontSize: 16,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+    final width = MediaQuery.sizeOf(context).width * buttonWidthRatio;
+    return SizedBox(
+      width: width,
+      child: AppPrimaryButton(
+        label: text,
+        icon: icon,
+        onPressed: onTap,
+        expand: true,
       ),
     );
   }

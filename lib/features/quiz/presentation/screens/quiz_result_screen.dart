@@ -2,7 +2,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:quiz_master/core/config/theme/app_themes.dart';
 import 'package:quiz_master/core/config/utils.dart';
 import 'package:quiz_master/core/ui/widgets/custom_app_bar.dart';
 import 'package:quiz_master/features/quiz/domain/entities/quiz_history.dart';
@@ -11,6 +10,7 @@ import 'package:quiz_master/features/quiz/presentation/widgets/quiz_chart_item.d
 import 'package:quiz_master/features/quiz/presentation/widgets/quiz_history_question_item.dart';
 import 'package:quiz_master/core/ui/widgets/circular_border_button.dart';
 import 'package:quiz_master/features/quiz/presentation/widgets/quiz_time_widget.dart';
+import 'package:quiz_master/core/theme/app_theme_extensions.dart';
 
 class QuizResultScreen extends StatefulWidget {
   final QuizHistory quizHistory;
@@ -33,15 +33,7 @@ class _QuizResultScreenState extends State<QuizResultScreen> {
   @override
   Widget build(BuildContext context) {
     final numOfTotalQuestions = quizHistory.questions.length;
-    int numOfCorrectAnswers = 0;
-    final selectedAnswers = quizHistory.selectedAnswers;
-    final questions = quizHistory.questions;
-
-    for (int idx = 0; idx < selectedAnswers.length; idx++) {
-      if (questions[idx].correctAnswer == selectedAnswers[idx]) {
-        numOfCorrectAnswers++;
-      }
-    }
+    final numOfCorrectAnswers = quizHistory.correctAnswers;
 
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -65,10 +57,12 @@ class _QuizResultScreenState extends State<QuizResultScreen> {
                     const SizedBox(height: 12),
                     _buildTimeChart(quizHistory: quizHistory),
                     const SizedBox(height: 12),
+                    _buildDetailedStatistics(),
+                    const SizedBox(height: 12),
                     Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: Text(
-                        'Your Answers:',
+                        'Questions to review',
                         style: TextStyle(
                           color: colorScheme.primary,
                           fontSize: 20,
@@ -77,7 +71,7 @@ class _QuizResultScreenState extends State<QuizResultScreen> {
                         ),
                       ),
                     ),
-                    _buildQuestionSummaryList(),
+                    _buildQuestionsToReview(),
                   ],
                 ),
               ),
@@ -89,20 +83,80 @@ class _QuizResultScreenState extends State<QuizResultScreen> {
     );
   }
 
-  Widget _buildQuestionSummaryList() {
+  Widget _buildQuestionsToReview() {
+    final reviewIndexes = quizHistory.reviewQuestionIndexes;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    if (reviewIndexes.isEmpty) {
+      return Card(
+        color: colorScheme.surfaceContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(Icons.check_circle_outline, color: colorScheme.tertiary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'No questions need review.',
+                  style: TextStyle(color: colorScheme.primary, fontSize: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return ListView.builder(
       physics: const NeverScrollableScrollPhysics(),
       shrinkWrap: true,
-      itemCount: quizHistory.questions.length + 1,
+      itemCount: reviewIndexes.length + 1,
       itemBuilder: (context, index) {
-        final questions = quizHistory.questions;
-        if (index == questions.length) return const SizedBox(height: 20);
+        if (index == reviewIndexes.length) return const SizedBox(height: 20);
+        final questionIndex = reviewIndexes[index];
         return QuizHistoryQuestionItem(
-          question: questions[index],
-          questionIndex: index,
-          selectedAnswer: quizHistory.selectedAnswers[index],
+          question: quizHistory.questions[questionIndex],
+          questionIndex: questionIndex,
+          selectedAnswer: quizHistory.selectedAnswers[questionIndex],
         );
       },
+    );
+  }
+
+  Widget _buildDetailedStatistics() {
+    final colorScheme = Theme.of(context).colorScheme;
+    final avgSeconds = quizHistory.avgTimePerQuestionSeconds.round();
+    final [avgMinutes, avgRemainderSeconds] = getMinutesAndSeconds(avgSeconds);
+
+    return QuizChartItem(
+      chartTitle: 'Detailed Statistics',
+      chartWidget: Icon(
+        Icons.insights_outlined,
+        color: colorScheme.secondary,
+        size: 96,
+      ),
+      infoWidget: [
+        const SizedBox(height: 12),
+        QuizTimeWidget(
+          optionTitle: 'Avg. Time / Question',
+          optionValue:
+              '$avgMinutes:${avgRemainderSeconds.toString().padLeft(2, '0')}',
+          optionColor: colorScheme.secondary,
+        ),
+        const SizedBox(height: 12),
+        QuizTimeWidget(
+          optionTitle: 'XP earned',
+          optionValue: '${quizHistory.xpEarned} XP',
+          optionColor: colorScheme.tertiary,
+        ),
+        const SizedBox(height: 12),
+        QuizTimeWidget(
+          optionTitle: 'Attempt count',
+          optionValue: QuizHistory.formatAttemptCount(quizHistory.attemptCount),
+          optionColor: colorScheme.primary,
+        ),
+      ],
     );
   }
 
@@ -155,13 +209,28 @@ class _QuizResultScreenState extends State<QuizResultScreen> {
       ),
       infoWidget: [
         const SizedBox(height: 16),
-        _buildTag(Icons.list_alt, "Total", total, colorScheme.primary),
-        const SizedBox(height: 4),
-        _buildTag(Icons.check_circle_outline, "Correct", correct,
-            colorScheme.tertiary),
+        _buildTag(Icons.list_alt, 'Total', total, colorScheme.primary),
         const SizedBox(height: 4),
         _buildTag(
-            Icons.cancel_outlined, "Wrong", total - correct, colorScheme.error),
+          Icons.check_circle_outline,
+          'Correct',
+          correct,
+          colorScheme.tertiary,
+        ),
+        const SizedBox(height: 4),
+        _buildTag(
+          Icons.cancel_outlined,
+          'Wrong',
+          quizHistory.wrongAnswers,
+          colorScheme.error,
+        ),
+        const SizedBox(height: 4),
+        _buildTag(
+          Icons.remove_circle_outline,
+          'Skipped',
+          quizHistory.skippedAnswers,
+          context.appColors.quizUnanswered,
+        ),
       ],
     );
   }
@@ -171,19 +240,21 @@ class _QuizResultScreenState extends State<QuizResultScreen> {
     final elapsedTime = quizHistory.elapsedTimeSeconds;
     final remainingTime = quizHistory.totalDurationSeconds - elapsedTime;
 
-    final [remainingMinutes, remainingSeconds] =
-        getMinutesAndSeconds(remainingTime);
+    final [remainingMinutes, remainingSeconds] = getMinutesAndSeconds(
+      remainingTime,
+    );
     final [elapsedMinutes, elapsedSeconds] = getMinutesAndSeconds(elapsedTime);
-    final [totalMinutes, totalSeconds] =
-        getMinutesAndSeconds(quizHistory.totalDurationSeconds);
+    final [totalMinutes, totalSeconds] = getMinutesAndSeconds(
+      quizHistory.totalDurationSeconds,
+    );
 
     final progress = elapsedTime / quizHistory.totalDurationSeconds;
     final remainingProgress = 1 - progress;
     final progressColor = remainingProgress <= 0.2
         ? colorScheme.error
         : remainingProgress <= 0.5
-            ? AppColors.warningOrange
-            : colorScheme.primary;
+        ? context.appColors.quizUnanswered
+        : colorScheme.primary;
 
     return QuizChartItem(
       chartTitle: 'Time Stats',
@@ -203,8 +274,10 @@ class _QuizResultScreenState extends State<QuizResultScreen> {
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('Total Time',
-                  style: TextStyle(fontSize: 14, color: colorScheme.primary)),
+              Text(
+                'Total Time',
+                style: TextStyle(fontSize: 14, color: colorScheme.primary),
+              ),
               Text(
                 '$totalMinutes:${totalSeconds.toString().padLeft(2, '0')}',
                 style: TextStyle(
@@ -246,8 +319,9 @@ class _QuizResultScreenState extends State<QuizResultScreen> {
             text: 'Restart Quiz',
             icon: Icons.restart_alt_outlined,
             onTap: () {
-              final quiz =
-                  context.read<QuizBloc>().getQuizById(quizHistory.quizId);
+              final quiz = context.read<QuizBloc>().getQuizById(
+                quizHistory.quizId,
+              );
               if (quiz == null) return;
               context.go('/play', extra: quiz);
             },

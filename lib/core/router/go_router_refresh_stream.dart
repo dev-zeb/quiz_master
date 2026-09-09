@@ -3,15 +3,23 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 class GoRouterRefreshStream extends ChangeNotifier {
-  GoRouterRefreshStream(Stream<dynamic> stream) {
-    _sub = stream.asBroadcastStream().listen((_) => notifyListeners());
+  final Stream<dynamic> stream;
+
+  GoRouterRefreshStream(this.stream) {
+    _subscription = stream.listen(
+      (_) => notifyListeners(),
+      onError: (_, _) {
+        // Authentication errors should be represented by AuthState.
+        notifyListeners();
+      },
+    );
   }
 
-  late final StreamSubscription<dynamic> _sub;
+  late final StreamSubscription<dynamic> _subscription;
 
   @override
   void dispose() {
-    _sub.cancel();
+    unawaited(_subscription.cancel());
     super.dispose();
   }
 }

@@ -2,8 +2,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:quiz_master/core/theme/app_theme_extensions.dart';
 
-import 'package:quiz_master/core/config/strings.dart';
+import 'package:quiz_master/features/quiz/presentation/constants/quiz_strings.dart';
 import 'package:quiz_master/core/di/injection.dart';
 import 'package:quiz_master/core/ui/widgets/custom_app_bar.dart';
 import 'package:quiz_master/core/utils/dialog_utils.dart';
@@ -95,7 +96,9 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                         child: SingleChildScrollView(
                           controller: _scrollController,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 4),
+                            horizontal: 20,
+                            vertical: 4,
+                          ),
                           child: Form(
                             key: _formKey,
                             child: Column(
@@ -111,7 +114,9 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 _buildQuizConfigurationSection(
-                                    colorScheme, isTimeError),
+                                  colorScheme,
+                                  isTimeError,
+                                ),
                                 const SizedBox(height: 16),
                               ],
                             ),
@@ -126,15 +131,18 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                         children: [
                           Container(
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+                              gradient: LinearGradient(
+                                colors: <Color>[
+                                  context.colors.primary,
+                                  context.appColors.accentPurple,
+                                ],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
                               borderRadius: BorderRadius.circular(30),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF764BA2)
+                                  color: context.appColors.accentPurple
                                       .withValues(alpha: 0.3),
                                   blurRadius: 10,
                                   offset: const Offset(0, 4),
@@ -151,20 +159,27 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                                 borderRadius: BorderRadius.circular(30),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 32, vertical: 16),
-                                  child: const Row(
+                                    horizontal: 32,
+                                    vertical: 16,
+                                  ),
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.auto_awesome,
-                                          color: Colors.white, size: 20),
+                                      Icon(
+                                        Icons.auto_awesome,
+                                        color: context.appColors.onDecorative,
+                                        size: 20,
+                                      ),
                                       SizedBox(width: 8),
                                       Text(
                                         'Generate quiz',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                        style: context.textTheme.labelLarge
+                                            ?.copyWith(
+                                              color: context
+                                                  .appColors
+                                                  .onDecorative,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                       ),
                                     ],
                                   ),
@@ -180,7 +195,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                 ),
                 if (aiState.isLoading)
                   Container(
-                    color: Colors.black.withValues(alpha: 0.2),
+                    color: context.appColors.shadow.withValues(alpha: 0.2),
                     child: const Center(child: CircularProgressIndicator()),
                   ),
               ],
@@ -272,7 +287,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
         borderRadius: BorderRadius.circular(6),
         gradient: LinearGradient(
           colors: isSelected
-              ? const [Color(0xFF667EEA), Color(0xFF764BA2)]
+              ? <Color>[context.colors.primary, context.appColors.accentPurple]
               : [
                   colorScheme.primary.withValues(alpha: 0.25),
                   colorScheme.primary.withValues(alpha: 0.25),
@@ -404,7 +419,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                         ? Icons.check_circle
                         : Icons.cloud_upload,
                     color: _selectedFile != null
-                        ? const Color(0xFF764BA2)
+                        ? context.appColors.accentPurple
                         : colorScheme.onSurfaceVariant,
                     size: 48,
                   ),
@@ -453,7 +468,8 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                 hintText:
                     'E.g. "Focus on React basics", "Make questions easy", etc.',
                 hintStyle: TextStyle(
-                    color: colorScheme.primary.withValues(alpha: 0.6)),
+                  color: colorScheme.primary.withValues(alpha: 0.6),
+                ),
                 contentPadding: const EdgeInsets.all(16),
               ),
             ),
@@ -466,8 +482,11 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
   Widget _buildChooseFileButton(ColorScheme colorScheme) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+        gradient: LinearGradient(
+          colors: <Color>[
+            context.colors.primary,
+            context.appColors.accentPurple,
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -484,13 +503,16 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.attach_file, color: Colors.white, size: 20),
+                Icon(
+                  Icons.attach_file,
+                  color: context.appColors.onDecorative,
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   _selectedFile != null ? 'Change File' : 'Choose File',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
+                  style: context.textTheme.labelLarge?.copyWith(
+                    color: context.appColors.onDecorative,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -503,7 +525,9 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
   }
 
   Widget _buildQuizConfigurationSection(
-      ColorScheme colorScheme, bool isTimeError) {
+    ColorScheme colorScheme,
+    bool isTimeError,
+  ) {
     return Card(
       color: colorScheme.surfaceContainer,
       elevation: 3,
@@ -525,8 +549,10 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
               children: [
                 Icon(Icons.quiz, color: colorScheme.primary, size: 20),
                 const SizedBox(width: 8),
-                Text('Number of questions',
-                    style: TextStyle(fontSize: 16, color: colorScheme.primary)),
+                Text(
+                  'Number of questions',
+                  style: TextStyle(fontSize: 16, color: colorScheme.primary),
+                ),
                 const Spacer(),
                 SizedBox(
                   width: 50,
@@ -536,16 +562,22 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                     textAlign: TextAlign.center,
                     decoration: InputDecoration(
                       enabledBorder: UnderlineInputBorder(
-                        borderSide:
-                            BorderSide(color: colorScheme.primary, width: 0.5),
+                        borderSide: BorderSide(
+                          color: colorScheme.primary,
+                          width: 0.5,
+                        ),
                       ),
                       focusedBorder: UnderlineInputBorder(
-                        borderSide:
-                            BorderSide(color: colorScheme.primary, width: 1.0),
+                        borderSide: BorderSide(
+                          color: colorScheme.primary,
+                          width: 1.0,
+                        ),
                       ),
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(
-                          vertical: 4, horizontal: 4),
+                        vertical: 4,
+                        horizontal: 4,
+                      ),
                     ),
                     validator: (value) {
                       final n = int.tryParse(value ?? '') ?? 0;
@@ -565,7 +597,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "Quiz time limit",
+                      'Quiz time limit',
                       style: TextStyle(
                         fontSize: 16,
                         color: colorScheme.primary,
@@ -573,7 +605,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
                     ),
                     if (isTimeError)
                       Text(
-                        AppStrings.pleaseEnterValidTimeDuration,
+                        QuizStrings.pleaseEnterValidTimeDuration,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
                           fontSize: 12,
@@ -618,7 +650,9 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
   }
 
   Future<void> _generateQuiz(
-      BuildContext blocContext, ColorScheme colorScheme) async {
+    BuildContext blocContext,
+    ColorScheme colorScheme,
+  ) async {
     final currentUser = getIt<AuthRepository>().currentUser;
 
     final minutes = int.tryParse(_minutesController.text) ?? 0;
@@ -626,7 +660,7 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
     if (minutes == 0 && seconds == 0) {
       showSnackBar(
         context: context,
-        message: AppStrings.pleaseEnterValidTimeDuration,
+        message: QuizStrings.pleaseEnterValidTimeDuration,
         backgroundColor: colorScheme.error,
         textColor: colorScheme.onError,
       );
@@ -661,16 +695,16 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
       }
 
       blocContext.read<AiQuizBloc>().add(
-            AiQuizGenerateFromFileRequested(
-              file: file,
-              numQuestions: numQuestions,
-              userId: currentUser?.id,
-              durationSeconds: durationSeconds,
-              extraInstructions: _extraInfoController.text.trim().isEmpty
-                  ? null
-                  : _extraInfoController.text.trim(),
-            ),
-          );
+        AiQuizGenerateFromFileRequested(
+          file: file,
+          numQuestions: numQuestions,
+          userId: currentUser?.id,
+          durationSeconds: durationSeconds,
+          extraInstructions: _extraInfoController.text.trim().isEmpty
+              ? null
+              : _extraInfoController.text.trim(),
+        ),
+      );
     } else {
       final text = _textController.text.trim();
       if (text.isEmpty) {
@@ -684,13 +718,13 @@ class _GenerateQuizScreenState extends State<QuizGenerateScreen> {
       }
 
       blocContext.read<AiQuizBloc>().add(
-            AiQuizGenerateFromTextRequested(
-              text: text,
-              numQuestions: numQuestions,
-              userId: currentUser?.id,
-              durationSeconds: durationSeconds,
-            ),
-          );
+        AiQuizGenerateFromTextRequested(
+          text: text,
+          numQuestions: numQuestions,
+          userId: currentUser?.id,
+          durationSeconds: durationSeconds,
+        ),
+      );
     }
   }
 }

@@ -1,30 +1,31 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:quiz_master/core/config/strings.dart';
+import 'package:quiz_master/core/constants/storage_keys.dart';
 import 'package:quiz_master/features/quiz/data/models/question_model.dart';
 import 'package:quiz_master/features/quiz/data/models/quiz_history_model.dart';
 import 'package:quiz_master/features/quiz/data/models/quiz_model.dart';
+import 'package:quiz_master/features/topic/data/models/chapter_status_model.dart';
 
 Future<void> initializeHive() async {
   final appDocumentDir = await getApplicationDocumentsDirectory();
   Hive.init(appDocumentDir.path);
 
-  // Register Hive adapters (guard against double-registration on hot restart)
   _registerAdapterSafe(QuizModelAdapter());
   _registerAdapterSafe(QuestionModelAdapter());
   _registerAdapterSafe(QuizHistoryModelAdapter());
+  _registerAdapterSafe(ChapterStatusModelAdapter());
 
-  // Theme box (string)
-  await Hive.openBox<String>(AppStrings.themeBoxName);
-
-  await _openOrRecreateBox<QuizModel>(AppStrings.quizBoxName);
-  await _openOrRecreateBox<QuizHistoryModel>(AppStrings.quizHistoryBoxName);
+  await Hive.openBox<String>(StorageKeys.themeBoxName);
+  await _openOrRecreateBox<QuizModel>(StorageKeys.quizBoxName);
+  await _openOrRecreateBox<QuizHistoryModel>(StorageKeys.quizHistoryBoxName);
+  await _openOrRecreateBox<ChapterStatusModel>(
+    StorageKeys.chapterStatusBoxName,
+  );
 }
 
 void _registerAdapterSafe<T>(TypeAdapter<T> adapter) {
-  final typeId = adapter.typeId;
-  if (!Hive.isAdapterRegistered(typeId)) {
+  if (!Hive.isAdapterRegistered(adapter.typeId)) {
     Hive.registerAdapter(adapter);
   }
 }
@@ -32,12 +33,10 @@ void _registerAdapterSafe<T>(TypeAdapter<T> adapter) {
 Future<void> _openOrRecreateBox<T>(String name) async {
   try {
     await Hive.openBox<T>(name);
-  } catch (e, stk) {
-    debugPrint('[Hive] Failed to open box "$name". Deleting and recreating...');
-    debugPrint('Error: $e');
-    debugPrint('Stack: $stk');
-
-    // Delete corrupted box data and recreate
+  } catch (error, stackTrace) {
+    debugPrint('[Hive] Failed to open box $name. Recreating it.');
+    debugPrint('Error: $error');
+    debugPrint('Stack: $stackTrace');
     await Hive.deleteBoxFromDisk(name);
     await Hive.openBox<T>(name);
   }

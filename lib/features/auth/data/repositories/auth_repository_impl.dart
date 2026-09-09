@@ -1,62 +1,94 @@
-import '../../domain/entities/app_user.dart';
-import '../../domain/repositories/auth_repository.dart';
-import '../datasources/firebase_auth_data_source.dart';
+import 'package:quiz_master/core/error/app_failure.dart';
+import 'package:quiz_master/core/error/result.dart';
+import 'package:quiz_master/features/auth/data/datasources/firebase_auth_data_source.dart';
+import 'package:quiz_master/features/auth/data/mappers/firebase_auth_failure_mapper.dart';
+import 'package:quiz_master/features/auth/data/mappers/firebase_user_mapper.dart';
+import 'package:quiz_master/features/auth/domain/entities/app_user.dart';
+import 'package:quiz_master/features/auth/domain/repositories/auth_repository.dart';
 
-class AuthRepositoryImpl implements AuthRepository {
-  final FirebaseAuthDataSource _dataSource;
-
+final class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(this._dataSource);
 
-  @override
-  Stream<AppUser?> authStateChanges() {
-    return _dataSource.authStateChanges().map(_mapFirebaseUser);
-  }
+  final AuthRemoteDataSource _dataSource;
 
   @override
-  AppUser? get currentUser => _mapFirebaseUser(_dataSource.currentUser);
+  Stream<AppUser?> get authStateChanges => _dataSource.authStateChanges
+      .map((user) => user?.toAppUser())
+      .handleError((Object error, StackTrace stackTrace) {
+        throw FirebaseAuthFailureMapper.map(error, stackTrace);
+      });
 
   @override
-  Future<AppUser?> signInWithGoogle() async {
-    final credential = await _dataSource.signInWithGoogle();
-    return _mapFirebaseUser(credential.user);
-  }
+  AppUser? get currentUser => _dataSource.currentUser?.toAppUser();
 
   @override
-  Future<AppUser?> signInWithEmail({
+  Future<Result<AppUser>> signIn({
     required String email,
     required String password,
-  }) async {
-    final credential = await _dataSource.signInWithEmail(
-      email: email,
-      password: password,
+  }) {
+    return _guard(
+      () async => (await _dataSource.signIn(
+        email: email.trim(),
+        password: password,
+      )).toAppUser(),
     );
-    return _mapFirebaseUser(credential.user);
   }
 
   @override
-  Future<AppUser?> signUpWithEmail({
+  Future<Result<AppUser>> signUp({
     required String email,
     required String password,
     String? displayName,
-  }) async {
-    final credential = await _dataSource.signUpWithEmail(
-      email: email,
-      password: password,
-      displayName: displayName,
+  }) {
+    return _guard(
+      () async => (await _dataSource.signUp(
+        email: email.trim(),
+        password: password,
+        displayName: displayName,
+      )).toAppUser(),
     );
-    return _mapFirebaseUser(credential.user);
   }
 
   @override
-  Future<void> signOut() => _dataSource.signOut();
-
-  AppUser? _mapFirebaseUser(dynamic user) {
-    if (user == null) return null;
-    return AppUser(
-      id: user.uid,
-      email: user.email ?? '',
-      displayName: user.displayName,
-      photoUrl: user.photoURL,
+  Future<Result<AppUser>> signInWithGoogle() {
+    return _guard(
+      () async => (await _dataSource.signInWithGoogle()).toAppUser(),
     );
+  }
+
+  @override
+  Future<VoidResult> signOut() => _guardVoid(_dataSource.signOut);
+
+  @override
+  Future<VoidResult> sendPasswordResetEmail({required String email}) {
+    return _guardVoid(
+      () => _dataSource.sendPasswordResetEmail(email: email.trim()),
+    );
+  }
+
+  @override
+  Future<VoidResult> sendEmailVerification() {
+    return _guardVoid(_dataSource.sendEmailVerification);
+  }
+
+  @override
+  Future<VoidResult> reloadCurrentUser() {
+    return _guardVoid(_dataSource.reloadCurrentUser);
+  }
+
+  Future<Result<T>> _guard<T>(Future<T> Function() action) async {
+    try {
+      return Success<T>(await action());
+    } catch (error, stackTrace) {
+      return FailureResult<T>(
+        error is AppFailure
+            ? error
+            : FirebaseAuthFailureMapper.map(error, stackTrace),
+      );
+    }
+  }
+
+  Future<VoidResult> _guardVoid(Future<void> Function() action) {
+    return _guard<void>(action);
   }
 }

@@ -1,42 +1,23 @@
 import 'package:equatable/equatable.dart';
+import 'package:quiz_master/features/auth/domain/entities/app_user.dart';
 
-abstract class AuthEvent extends Equatable {
+sealed class AuthEvent extends Equatable {
   const AuthEvent();
-
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => const <Object?>[];
 }
 
-class AuthStarted extends AuthEvent {}
-
-class AuthSignInWithGoogleRequested extends AuthEvent {}
-
-class AuthSignInWithEmailRequested extends AuthEvent {
-  final String email;
-  final String password;
-
-  const AuthSignInWithEmailRequested({
-    required this.email,
-    required this.password,
-  });
-
-  @override
-  List<Object?> get props => [email, password];
+final class AuthStarted extends AuthEvent {
+  const AuthStarted();
 }
 
-class AuthSignUpWithEmailRequested extends AuthEvent {
-  final String email;
-  final String password;
-  final String? displayName;
-
-  const AuthSignUpWithEmailRequested({
-    required this.email,
-    required this.password,
-    required this.displayName,
-  });
-
+final class AuthUserChanged extends AuthEvent {
+  const AuthUserChanged(this.user);
+  final AppUser? user;
   @override
-  List<Object?> get props => [email, password, displayName];
+  List<Object?> get props => <Object?>[user];
 }
 
-class AuthSignOutRequested extends AuthEvent {}
+final class AuthStreamFailed extends AuthEvent {
+  const AuthStreamFailed();
+}

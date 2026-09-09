@@ -6,7 +6,7 @@ typedef PopupSelectionHandler<T> = Future<void> Function(T selected);
 class TopRightPopupMenuIcon<T> extends StatelessWidget {
   final PopupMenuBuilder<T> menuBuilder;
   final PopupSelectionHandler<T> onSelected;
-  final Color iconColor;
+  final Color? iconColor;
   final IconData icon;
   final double iconSize;
 
@@ -15,7 +15,7 @@ class TopRightPopupMenuIcon<T> extends StatelessWidget {
     required this.menuBuilder,
     required this.onSelected,
     this.icon = Icons.more_vert,
-    this.iconColor = Colors.black,
+    this.iconColor,
     this.iconSize = 20.0,
   });
 
@@ -55,7 +55,7 @@ class TopRightPopupMenuIcon<T> extends StatelessWidget {
         child: Icon(
           icon,
           size: iconSize,
-          color: iconColor,
+          color: iconColor ?? colorScheme.onSurface,
         ),
       ),
     );

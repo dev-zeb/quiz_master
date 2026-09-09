@@ -1,22 +1,29 @@
+import 'package:quiz_master/core/error/result.dart';
 import 'package:quiz_master/features/auth/domain/entities/app_user.dart';
 
-abstract class AuthRepository {
-  Stream<AppUser?> authStateChanges();
+abstract interface class AuthRepository {
+  Stream<AppUser?> get authStateChanges;
 
-  Future<AppUser?> signInWithGoogle();
+  AppUser? get currentUser;
 
-  Future<AppUser?> signInWithEmail({
+  Future<Result<AppUser>> signIn({
     required String email,
     required String password,
   });
 
-  Future<AppUser?> signUpWithEmail({
+  Future<Result<AppUser>> signUp({
     required String email,
     required String password,
     String? displayName,
   });
 
-  Future<void> signOut();
+  Future<Result<AppUser>> signInWithGoogle();
 
-  AppUser? get currentUser;
+  Future<VoidResult> signOut();
+
+  Future<VoidResult> sendPasswordResetEmail({required String email});
+
+  Future<VoidResult> sendEmailVerification();
+
+  Future<VoidResult> reloadCurrentUser();
 }

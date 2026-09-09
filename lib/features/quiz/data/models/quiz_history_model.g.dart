@@ -21,18 +21,20 @@ class QuizHistoryModelAdapter extends TypeAdapter<QuizHistoryModel> {
       quizId: fields[1] as String,
       quizTitle: fields[2] as String,
       questions: (fields[3] as List).cast<QuestionModel>(),
-      selectedAnswers: (fields[4] as List).cast<String?>(),
+      selectedAnswers: (fields[4] as List).cast<dynamic>(),
       playedAt: fields[5] as DateTime,
       elapsedTimeSeconds: fields[6] as int,
       totalDurationSeconds: fields[7] as int,
       userId: fields[8] as String?,
+      xpEarned: fields[9] as int? ?? 0,
+      attemptCount: fields[10] as int? ?? 1,
     );
   }
 
   @override
   void write(BinaryWriter writer, QuizHistoryModel obj) {
     writer
-      ..writeByte(9)
+      ..writeByte(11)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -50,7 +52,11 @@ class QuizHistoryModelAdapter extends TypeAdapter<QuizHistoryModel> {
       ..writeByte(7)
       ..write(obj.totalDurationSeconds)
       ..writeByte(8)
-      ..write(obj.userId);
+      ..write(obj.userId)
+      ..writeByte(9)
+      ..write(obj.xpEarned)
+      ..writeByte(10)
+      ..write(obj.attemptCount);
   }
 
   @override

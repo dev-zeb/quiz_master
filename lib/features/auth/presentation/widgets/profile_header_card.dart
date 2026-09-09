@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:quiz_master/core/theme/app_elevation.dart';
 import 'package:quiz_master/features/auth/domain/entities/app_user.dart';
 import 'package:quiz_master/features/auth/presentation/data/quiz_stats.dart';
 
@@ -20,12 +21,12 @@ class ProfileHeaderCard extends StatelessWidget {
     final displayName = isGuest
         ? 'Guest user'
         : (user!.displayName?.trim().isEmpty == true
-            ? user!.email
-            : (user!.displayName ?? user!.email));
+              ? user!.email
+              : (user!.displayName ?? user!.email));
 
     return Card(
       color: colorScheme.surfaceContainer,
-      elevation: 3,
+      elevation: AppElevation.medium,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Row(
@@ -50,9 +51,8 @@ class ProfileHeaderCard extends StatelessWidget {
               children: [
                 Text(
                   displayName,
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     color: colorScheme.primary,
-                    fontSize: 24,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -61,9 +61,8 @@ class ProfileHeaderCard extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 4.0),
                     child: Text(
                       user!.email,
-                      style: TextStyle(
-                        color: colorScheme.secondaryContainer,
-                        fontSize: 16,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: colorScheme.secondary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),

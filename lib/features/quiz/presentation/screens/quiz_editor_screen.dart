@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:quiz_master/core/config/strings.dart';
+import 'package:quiz_master/core/theme/app_theme_extensions.dart';
+import 'package:quiz_master/features/quiz/presentation/constants/quiz_strings.dart';
 import 'package:quiz_master/core/di/injection.dart';
+import 'package:quiz_master/core/ui/widgets/app_backgrounds.dart';
 import 'package:quiz_master/core/ui/widgets/custom_app_bar.dart';
 import 'package:quiz_master/core/ui/widgets/scroll_to_button.dart';
 import 'package:quiz_master/core/utils/dialog_utils.dart';
@@ -81,151 +83,159 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
       appBar: customAppBar(
         context: context,
         title: editingQuiz == null
-            ? AppStrings.addNewQuizPageTitle
-            : AppStrings.updateQuizPageTitle,
+            ? QuizStrings.addNewQuizPageTitle
+            : QuizStrings.updateQuizPageTitle,
         hasBackButton: true,
       ),
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              Expanded(
-                child: Scrollbar(
-                  controller: _scrollController,
-                  interactive: true,
-                  scrollbarOrientation: ScrollbarOrientation.right,
-                  thickness: 6.0,
-                  thumbVisibility: true,
-                  child: SingleChildScrollView(
+      backgroundColor: context.colors.surface,
+      body: AppHubBackground(
+        child: Stack(
+          children: [
+            Column(
+              children: [
+                Expanded(
+                  child: Scrollbar(
                     controller: _scrollController,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          QuizTextField(
-                            fieldKey: _titleFieldKey,
-                            focusNode: _titleFocusNode,
-                            hintText: AppStrings.quizTitle,
-                            textEditingController: _titleController,
-                            onChanged: (_) => _formKey.currentState?.validate(),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return AppStrings.pleaseEnterQuizTitle;
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 20),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    "Quiz time limit",
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      color: colorScheme.primary,
-                                    ),
-                                  ),
-                                  if (isTimeError)
+                    interactive: true,
+                    scrollbarOrientation: ScrollbarOrientation.right,
+                    thickness: 6.0,
+                    thumbVisibility: true,
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 4,
+                      ),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            QuizTextField(
+                              fieldKey: _titleFieldKey,
+                              focusNode: _titleFocusNode,
+                              hintText: QuizStrings.quizTitle,
+                              textEditingController: _titleController,
+                              onChanged: (_) =>
+                                  _formKey.currentState?.validate(),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return QuizStrings.pleaseEnterQuizTitle;
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 20),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                     Text(
-                                      AppStrings.pleaseEnterValidTimeDuration,
+                                      'Quiz time limit',
                                       style: TextStyle(
-                                        color: colorScheme.error,
-                                        fontSize: 12,
+                                        fontSize: 16,
+                                        color: colorScheme.primary,
                                       ),
                                     ),
-                                ],
-                              ),
-                              const Spacer(),
-                              QuizTimeInputField(
-                                label: 'min',
-                                textEditingController: _minutesController,
-                                onChanged: (_) => setState(() {}),
-                              ),
-                              QuizTimeInputField(
-                                label: 'sec',
-                                textEditingController: _secondsController,
-                                onChanged: (_) => setState(() {}),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            AppStrings.questions,
-                            style: TextStyle(color: colorScheme.primary),
-                          ),
-                          const SizedBox(height: 10),
-                          ..._questions.asMap().entries.map((entry) {
-                            final index = entry.key;
-                            return QuestionCard(
-                              globalKey: _questionContainerKeys[index],
-                              questionIndex: index,
-                              isDeleteButtonEnable: _questions.length > 1,
-                              quizFormQuestionItem: entry.value,
-                              onDeleteButtonPress: () => _removeQuestion(index),
-                            );
-                          }),
-                        ],
+                                    if (isTimeError)
+                                      Text(
+                                        QuizStrings
+                                            .pleaseEnterValidTimeDuration,
+                                        style: TextStyle(
+                                          color: colorScheme.error,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const Spacer(),
+                                QuizTimeInputField(
+                                  label: 'min',
+                                  textEditingController: _minutesController,
+                                  onChanged: (_) => setState(() {}),
+                                ),
+                                QuizTimeInputField(
+                                  label: 'sec',
+                                  textEditingController: _secondsController,
+                                  onChanged: (_) => setState(() {}),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              QuizStrings.questions,
+                              style: TextStyle(color: colorScheme.primary),
+                            ),
+                            const SizedBox(height: 10),
+                            ..._questions.asMap().entries.map((entry) {
+                              final index = entry.key;
+                              return QuestionCard(
+                                globalKey: _questionContainerKeys[index],
+                                questionIndex: index,
+                                isDeleteButtonEnable: _questions.length > 1,
+                                quizFormQuestionItem: entry.value,
+                                onDeleteButtonPress: () =>
+                                    _removeQuestion(index),
+                              );
+                            }),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    CircularBorderedButton(
-                      text: 'Add question',
-                      icon: Icons.add,
-                      isRightAligned: false,
-                      buttonWidthRatio: 0.36,
-                      onTap: _addNewQuestion,
-                    ),
-                    CircularBorderedButton(
-                      text: editingQuiz == null
-                          ? AppStrings.saveQuiz
-                          : AppStrings.updateQuiz,
-                      icon: Icons.save,
-                      isRightAligned: false,
-                      onTap: () => _submitQuiz(colorScheme),
-                    ),
-                  ],
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      CircularBorderedButton(
+                        text: 'Add question',
+                        icon: Icons.add,
+                        isRightAligned: false,
+                        buttonWidthRatio: 0.36,
+                        onTap: _addNewQuestion,
+                      ),
+                      CircularBorderedButton(
+                        text: editingQuiz == null
+                            ? QuizStrings.saveQuiz
+                            : QuizStrings.updateQuiz,
+                        icon: Icons.save,
+                        isRightAligned: false,
+                        onTap: () => _submitQuiz(colorScheme),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(height: 8),
+              ],
+            ),
+            ScrollToButton(
+              scrollController: _scrollController,
+              isVisible: _showScrollUpButton,
+              iconData: Icons.arrow_upward,
+              bottomPosition: _showScrollDownButton ? 140 : 80,
+              onTap: () => _scrollController.animateTo(
+                0,
+                duration: const Duration(milliseconds: 750),
+                curve: Curves.easeOut,
               ),
-              const SizedBox(height: 8),
-            ],
-          ),
-          ScrollToButton(
-            scrollController: _scrollController,
-            isVisible: _showScrollUpButton,
-            iconData: Icons.arrow_upward,
-            bottomPosition: _showScrollDownButton ? 140 : 80,
-            onTap: () => _scrollController.animateTo(
-              0,
-              duration: const Duration(milliseconds: 750),
-              curve: Curves.easeOut,
             ),
-          ),
-          ScrollToButton(
-            scrollController: _scrollController,
-            isVisible: _showScrollDownButton,
-            iconData: Icons.arrow_downward,
-            bottomPosition: 80,
-            onTap: () => _scrollController.animateTo(
-              _scrollController.position.maxScrollExtent,
-              duration: const Duration(milliseconds: 750),
-              curve: Curves.easeOut,
+            ScrollToButton(
+              scrollController: _scrollController,
+              isVisible: _showScrollDownButton,
+              iconData: Icons.arrow_downward,
+              bottomPosition: 80,
+              onTap: () => _scrollController.animateTo(
+                _scrollController.position.maxScrollExtent,
+                duration: const Duration(milliseconds: 750),
+                curve: Curves.easeOut,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -303,7 +313,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
     if (minutes == 0 && seconds == 0) {
       showSnackBar(
         context: context,
-        message: AppStrings.pleaseEnterValidTimeDuration,
+        message: QuizStrings.pleaseEnterValidTimeDuration,
         backgroundColor: colorScheme.error,
         textColor: colorScheme.onError,
       );
@@ -319,7 +329,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
     if (_questionKeys.isEmpty) {
       showSnackBar(
         context: context,
-        message: AppStrings.pleaseAddAtLeastOneQuestion,
+        message: QuizStrings.pleaseAddAtLeastOneQuestion,
       );
       return;
     }
@@ -354,7 +364,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
       if (mounted) {
         showSnackBar(
           context: context,
-          message: AppStrings.successfullySavedQuiz,
+          message: QuizStrings.successfullySavedQuiz,
         );
       }
     } else {
@@ -373,7 +383,7 @@ class _QuizEditorScreenState extends State<QuizEditorScreen> {
       if (mounted) {
         showSnackBar(
           context: context,
-          message: AppStrings.successfullyUpdatedQuiz,
+          message: QuizStrings.successfullyUpdatedQuiz,
         );
       }
     }

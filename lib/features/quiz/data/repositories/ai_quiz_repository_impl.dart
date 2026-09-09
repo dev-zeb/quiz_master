@@ -66,6 +66,8 @@ class AiQuizRepositoryImpl implements AiQuizRepository {
         id: qMap['id'] as String,
         text: qMap['text'] as String,
         answers: List<String>.from(qMap['answers'] as List<dynamic>),
+        type: QuestionType.singleChoice,
+        correctAnswers: [(qMap['answers'] as List<dynamic>).first as String],
       );
     }).toList();
 

@@ -34,18 +34,18 @@ class QuizHistoryDetail extends StatelessWidget {
                     TextSpan(
                       text: 'Quiz Title: ',
                       style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                            color: colorScheme.primary.withValues(alpha: 0.75),
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        color: colorScheme.primary.withValues(alpha: 0.75),
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     TextSpan(
                       text: quizHistory.quizTitle,
                       style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                            color: colorScheme.primary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        color: colorScheme.primary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
@@ -92,13 +92,12 @@ class QuizHistoryDetail extends StatelessWidget {
               const SizedBox(height: 16),
               ...List.generate(quizHistory.questions.length, (index) {
                 final question = quizHistory.questions[index];
-                final selectedAnswer = quizHistory.selectedAnswers[index];
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12.0),
                   child: QuizHistoryQuestionItem(
                     question: question,
                     questionIndex: index,
-                    selectedAnswer: selectedAnswer,
+                    selectedAnswer: quizHistory.selectedAnswers[index],
                   ),
                 );
               }),
