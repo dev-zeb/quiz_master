@@ -14,7 +14,7 @@ class QuizListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
-    final quizzes = ref.watch(quizNotifierProvider);
+    final quizState = ref.watch(quizNotifierProvider);
 
     return Scaffold(
       appBar: customAppBar(
@@ -23,38 +23,47 @@ class QuizListScreen extends ConsumerWidget {
         title: 'Quiz List',
         hasBackButton: true,
       ),
-      body: quizzes.isEmpty
-          ? EmptyListWidget(
-              iconData: Icons.history_toggle_off_rounded,
-              title: "No quizzes available",
-              description: "You haven't created any quizzes yet.",
-              buttonIcon: Icons.add,
-              buttonText: "Create First Quiz",
-              buttonTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const QuizEditorScreen(),
-                  ),
-                );
-              },
-            )
-          : _buildQuizListWidget(context, colorScheme, ref, quizzes),
-      floatingActionButton: quizzes.isNotEmpty
-          ? CircularBorderedButton(
-              text: 'Add Quiz',
-              icon: Icons.add,
-              isRightAligned: true,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const QuizEditorScreen(),
-                  ),
-                );
-              },
-            )
-          : null,
+      body: quizState.when(
+        data: (quizzes) => quizzes.isEmpty
+            ? EmptyListWidget(
+                iconData: Icons.history_toggle_off_rounded,
+                title: "No quizzes available",
+                description: "You haven't created any quizzes yet.",
+                buttonIcon: Icons.add,
+                buttonText: "Create First Quiz",
+                buttonTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const QuizEditorScreen(),
+                    ),
+                  );
+                },
+              )
+            : _buildQuizListWidget(context, colorScheme, ref, quizzes),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stackTrace) => Center(
+          child: Text('Failed to load quizzes\n$error'),
+        ),
+      ),
+      floatingActionButton: quizState.maybeWhen(
+        data: (quizzes) => quizzes.isNotEmpty
+            ? CircularBorderedButton(
+                text: 'Add Quiz',
+                icon: Icons.add,
+                isRightAligned: true,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const QuizEditorScreen(),
+                    ),
+                  );
+                },
+              )
+            : null,
+        orElse: () => null,
+      ),
     );
   }
 
