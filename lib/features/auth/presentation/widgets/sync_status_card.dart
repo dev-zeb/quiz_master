@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Guest-only sync prompt card. If [isSignedIn] is true, this widget renders nothing.
+/// Guest-only sync prompt card.
+/// If [isSignedIn] is true, this widget renders nothing.
 class SyncStatusCard extends StatelessWidget {
   const SyncStatusCard({
     super.key,
@@ -17,61 +18,59 @@ class SyncStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isSignedIn) return const SizedBox.shrink();
 
-    return Material(
-      color: Colors.transparent,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              colorScheme.primaryContainer,
-              colorScheme.primary.withValues(alpha: 0.85),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              blurRadius: 24,
-              offset: const Offset(0, 12),
-              color: colorScheme.primary.withValues(alpha: 0.18),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: colorScheme.primaryContainer.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: colorScheme.onPrimary.withValues(alpha: 0.16),
+            child: Icon(
+              Icons.cloud_off_rounded,
+              size: 20,
+              color: colorScheme.onPrimary,
             ),
-          ],
-          border: Border.all(color: colorScheme.outlineVariant, width: 0.6),
-        ),
-        child: ListTile(
-          dense: true,
-          minVerticalPadding: 0,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          leading: CircleAvatar(
-            radius: 16,
-            backgroundColor: colorScheme.onPrimary.withValues(alpha: 0.256),
-            child: Icon(Icons.cloud_off_rounded,
-                size: 18, color: colorScheme.onPrimary),
           ),
-          title: Text(
-            'Continue as guest',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: colorScheme.onPrimary,
-                  fontWeight: FontWeight.w700,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'You’re in guest mode',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: colorScheme.onPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
-          ),
-          subtitle: Text(
-            'Create & play offline. Sign in anytime to back up.',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onPrimary.withValues(alpha: 0.8),
+                const SizedBox(height: 2),
+                Text(
+                  'Sign in to sync quizzes across devices.',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onPrimary.withValues(alpha: 0.9),
+                      ),
                 ),
+              ],
+            ),
           ),
-          trailing: TextButton(
+          const SizedBox(width: 8),
+          TextButton(
             onPressed: onTap,
-            child: Text('Sign in to sync',
-                style: TextStyle(color: colorScheme.onPrimary)),
+            style: TextButton.styleFrom(
+              foregroundColor: colorScheme.onPrimary,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              textStyle: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            child: const Text('Sign in'),
           ),
-          onTap: onTap,
-        ),
+        ],
       ),
     );
   }

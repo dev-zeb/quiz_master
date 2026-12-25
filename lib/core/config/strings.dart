@@ -44,5 +44,6 @@ class AppStrings {
   // Hive Box Names
   static const String quizBoxName = 'quiz_data';
   static const String quizHistoryBoxName = 'quiz_history';
+  static const String quizPlayRecordBoxName = 'quiz_play_record_box';
   static const String themeBoxName = 'theme_data';
 }

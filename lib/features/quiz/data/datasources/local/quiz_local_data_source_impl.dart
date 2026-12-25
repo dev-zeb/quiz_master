@@ -4,19 +4,30 @@ import 'package:quiz_master/core/config/strings.dart';
 import 'package:quiz_master/features/quiz/data/datasources/local/quiz_local_data_source.dart';
 import 'package:quiz_master/features/quiz/data/models/quiz_history_model.dart';
 import 'package:quiz_master/features/quiz/data/models/quiz_model.dart';
+import 'package:quiz_master/features/quiz/data/models/quiz_play_record_model.dart';
 
 final hiveLocalDataSourceProvider = Provider<QuizLocalDataSource>((ref) {
   final quizBox = Hive.box<QuizModel>(AppStrings.quizBoxName);
   final quizHistoryBox =
       Hive.box<QuizHistoryModel>(AppStrings.quizHistoryBoxName);
-  return HiveLocalDataSource(quizBox, quizHistoryBox);
+
+  // NEW: separate box for summary play records
+  final quizPlayRecordBox =
+      Hive.box<QuizPlayRecordModel>(AppStrings.quizPlayRecordBoxName);
+
+  return HiveLocalDataSource(quizBox, quizHistoryBox, quizPlayRecordBox);
 });
 
 class HiveLocalDataSource implements QuizLocalDataSource {
   final Box<QuizModel> quizBox;
   final Box<QuizHistoryModel> quizHistoryBox;
+  final Box<QuizPlayRecordModel> quizPlayRecordBox;
 
-  HiveLocalDataSource(this.quizBox, this.quizHistoryBox);
+  HiveLocalDataSource(
+    this.quizBox,
+    this.quizHistoryBox,
+    this.quizPlayRecordBox,
+  );
 
   @override
   Future<void> addQuiz(QuizModel quiz) async {
@@ -63,5 +74,22 @@ class HiveLocalDataSource implements QuizLocalDataSource {
   @override
   QuizHistoryModel? getQuizHistoryById(String id) {
     return quizHistoryBox.get(id);
+  }
+
+  // SUMMARY PLAY RECORDS
+
+  @override
+  Future<void> addPlayRecord(QuizPlayRecordModel record) async {
+    await quizPlayRecordBox.put(record.id, record);
+  }
+
+  @override
+  List<QuizPlayRecordModel> getPlayRecords() {
+    return quizPlayRecordBox.values.toList();
+  }
+
+  @override
+  QuizPlayRecordModel? getPlayRecordById(String id) {
+    return quizPlayRecordBox.get(id);
   }
 }

@@ -3,24 +3,38 @@ import 'package:quiz_master/features/quiz/data/datasources/local/quiz_local_data
 import 'package:quiz_master/features/quiz/data/datasources/local/quiz_local_data_source_impl.dart';
 import 'package:quiz_master/features/quiz/data/datasources/remote/quiz_remote_data_source.dart';
 import 'package:quiz_master/features/quiz/data/datasources/remote/quiz_remote_data_source_impl.dart';
+import 'package:quiz_master/features/quiz/data/datasources/remote/quiz_play_remote_data_source.dart';
+import 'package:quiz_master/features/quiz/data/datasources/remote/quiz_play_remote_data_source_impl.dart';
 import 'package:quiz_master/features/quiz/data/models/quiz_model.dart';
+import 'package:quiz_master/features/quiz/data/models/quiz_history_model.dart';
+import 'package:quiz_master/features/quiz/data/models/quiz_play_record_model.dart';
 import 'package:quiz_master/features/quiz/domain/entities/quiz.dart';
 import 'package:quiz_master/features/quiz/domain/entities/quiz_history.dart';
+import 'package:quiz_master/features/quiz/domain/entities/quiz_play_record.dart';
 import 'package:quiz_master/features/quiz/domain/repositories/quiz_repository.dart';
-
-import '../models/quiz_history_model.dart';
 
 final quizRepositoryProvider = Provider<QuizRepository>((ref) {
   final quizLocalDataSource = ref.watch(hiveLocalDataSourceProvider);
   final quizRemoteDataSource = ref.watch(quizRemoteDataSourceProvider);
-  return QuizRepositoryImpl(quizLocalDataSource, quizRemoteDataSource);
+  final quizPlayRemoteDataSource = ref.watch(quizPlayRemoteDataSourceProvider);
+
+  return QuizRepositoryImpl(
+    quizLocalDataSource,
+    quizRemoteDataSource,
+    quizPlayRemoteDataSource,
+  );
 });
 
 class QuizRepositoryImpl implements QuizRepository {
   final QuizLocalDataSource quizLocalDataSource;
   final QuizRemoteDataSource quizRemoteDataSource;
+  final QuizPlayRemoteDataSource quizPlayRemoteDataSource;
 
-  QuizRepositoryImpl(this.quizLocalDataSource, this.quizRemoteDataSource);
+  QuizRepositoryImpl(
+    this.quizLocalDataSource,
+    this.quizRemoteDataSource,
+    this.quizPlayRemoteDataSource,
+  );
 
   @override
   Future<void> addQuiz(Quiz quiz) async {
@@ -84,6 +98,38 @@ class QuizRepositoryImpl implements QuizRepository {
   QuizHistory? getQuizHistoryById(String id) {
     final quizHistoryModel = quizLocalDataSource.getQuizHistoryById(id);
     return quizHistoryModel?.toEntity();
+  }
+
+  // NEW: summary play record
+
+  @override
+  Future<void> addQuizPlayRecord(QuizPlayRecord record) async {
+    // 1) local
+    await quizLocalDataSource
+        .addPlayRecord(QuizPlayRecordModel.fromEntity(record));
+
+    // 2) remote if user is logged in
+    if (record.userId.isNotEmpty) {
+      try {
+        await quizPlayRemoteDataSource.addPlayRecord(record);
+        await quizPlayRemoteDataSource.updateLeaderboardAndStats(record);
+      } catch (_) {
+        // optional: log / mark for retry
+      }
+    }
+  }
+
+  @override
+  List<QuizPlayRecord> getQuizPlayRecords() {
+    return quizLocalDataSource
+        .getPlayRecords()
+        .map((m) => m.toEntity())
+        .toList();
+  }
+
+  @override
+  QuizPlayRecord? getQuizPlayRecordById(String id) {
+    return quizLocalDataSource.getPlayRecordById(id)?.toEntity();
   }
 
   @override

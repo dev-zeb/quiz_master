@@ -4,6 +4,7 @@ import 'package:quiz_master/features/auth/presentation/controllers/auth_controll
 import 'package:quiz_master/features/quiz/data/repositories/quiz_repository_impl.dart';
 import 'package:quiz_master/features/quiz/domain/entities/quiz.dart';
 import 'package:quiz_master/features/quiz/domain/entities/quiz_history.dart';
+import 'package:quiz_master/features/quiz/domain/entities/quiz_play_record.dart';
 import 'package:quiz_master/features/quiz/domain/repositories/quiz_repository.dart';
 
 final quizNotifierProvider =
@@ -60,6 +61,20 @@ class QuizNotifier extends StateNotifier<AsyncValue<List<Quiz>>> {
 
   QuizHistory? getQuizHistoryById(String id) {
     return repository.getQuizHistoryById(id);
+  }
+
+  // NEW SUMMARY HISTORY
+
+  Future<void> addQuizPlayRecord(QuizPlayRecord record) async {
+    await repository.addQuizPlayRecord(record);
+  }
+
+  List<QuizPlayRecord> getQuizPlayRecords() {
+    return repository.getQuizPlayRecords();
+  }
+
+  QuizPlayRecord? getQuizPlayRecordById(String id) {
+    return repository.getQuizPlayRecordById(id);
   }
 
   Future<void> syncForUser(String userId) async {
